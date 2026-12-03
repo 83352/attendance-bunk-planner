@@ -9,13 +9,13 @@ import type { PortalSyncResult, PortalTimetableSession } from './campx-client';
 
 const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() as Weekday;
 
-/** The admin-entered exams if they loaded, else the hardcoded fallback. */
+/** The hand-entered exams for the student's year, else the hardcoded fallback. */
 function examsFor(overrides: CalendarOverrides | null): ExamPeriod[] {
   return overrides ? overrides.exams : KNOWN_EXAM_PERIODS;
 }
 
 /**
- * The portal's timetable with the admin's not-yet-published calendar facts
+ * The portal's timetable with the hand-entered, not-yet-published calendar facts
  * layered on. Every patch only fills a gap the portal has left, so once the
  * portal catches up its own rows simply win and the patch stops doing anything:
  *  - holiday / known portal bug: ungraded sessions on that date (or the listed
@@ -121,11 +121,10 @@ export function pastOverridesFromAnswers(sessions: PortalTimetableSession[], ans
 }
 
 /**
- * Builds the engine's input straight from synced portal data — no admin
- * timetable involved for regular classes. `pastOverrides` comes from
- * answers to `findUngradedPastSessions` (see PortalSyncForm); pass
- * `{ attended: 0, bunked: 0 }` if there's nothing to ask, or nothing has
- * been answered yet.
+ * Builds the engine's input straight from synced portal data. The held and
+ * attended counts are the portal's own (never its rounded percentage), plus the
+ * student's answers to `findUngradedPastSessions`; pass `{ attended: 0, bunked: 0 }`
+ * if there's nothing to ask. Today's sessions are left out: today isn't final yet.
  */
 export function buildCalculationInput(
   data: PortalSyncResult,
@@ -140,33 +139,15 @@ export function buildCalculationInput(
   for (const session of patchedTimetable(data, overrides, now)) {
     if (session.date <= today || session.isSuspended) continue;
     const weekday = weekdayOf(session.date);
-    for (const sequence of session.periods) {
-      // Per-period start/end aren't used anywhere in the engine's budget
-      // arithmetic (only `date` is) — the row's own fromTime/toTime is a
-      // fine stand-in even for a multi-period block.
-      futurePeriods.push({ date: session.date, weekday, sequence, start: session.fromTime, end: session.toTime });
-    }
+    for (let index = 0; index < session.periods.length; index++) futurePeriods.push({ date: session.date, weekday });
   }
 
-  const heldFromOverrides = pastOverrides.attended + pastOverrides.bunked;
-
   return {
-    currentPercentage: data.primaryAttendance.percentage,
     targetPercentage,
-    now,
-    config: {
-      semesterStart: '',
-      semesterEnd: '',
-      timetable: [],
-      holidays: [],
-      specialSaturdays: [],
-      exams: examsFor(overrides),
-    },
-    exactCounts: {
-      held: data.primaryAttendance.numberOfClasses + heldFromOverrides,
-      attended: data.primaryAttendance.present + pastOverrides.attended,
-    },
+    held: data.primaryAttendance.numberOfClasses + pastOverrides.attended + pastOverrides.bunked,
+    attended: data.primaryAttendance.present + pastOverrides.attended,
     futurePeriods,
+    exams: examsFor(overrides),
   };
 }
 

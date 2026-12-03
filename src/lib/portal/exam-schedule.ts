@@ -19,7 +19,6 @@ import type { ExamPeriod } from '@/domain/schedule/types';
  */
 export const KNOWN_EXAM_PERIODS: ExamPeriod[] = [
   { name: 'Mid 1', start: '2026-08-31', end: '2026-09-05', periodsPerDay: 2 },
-  // Mid 2: TODO — not yet announced on the portal. Add its date range here
-  // once known. Until then, the result page says so explicitly rather than
-  // guessing a date (see the Mid-2 gap check in PortalSyncForm).
+  // Add the next exam here once known. Until then, the result page says the
+  // next exam isn't accounted for (see hasUnscheduledExamGap) rather than guessing.
 ];

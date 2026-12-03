@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { resolveOwnSessions, type RawClassroomTimetableRow } from './campx-client';
+
+let nextSubject = 0;
+const row = (partial: Partial<RawClassroomTimetableRow> & { batch?: string; graded?: 'present' | 'absent' }): RawClassroomTimetableRow => {
+  const { batch, graded, ...rest } = partial;
+  return {
+    sessionDate: '2026-11-18',
+    fromTime: '13:00:00',
+    toTime: '15:00:00',
+    periods: [5, 6],
+    semNo: 3,
+    isSuspended: false,
+    completed: false,
+    reason: null,
+    remarks: null,
+    subjectId: 1,
+    subject: { name: 'Java Lab', subjectCode: 'JL' },
+    faculties: [],
+    groups: batch ? [{ id: ++nextSubject, name: batch }] : [],
+    timetableSlot: { day: 'WEDNESDAY' },
+    // The portal's flag is inverted: true means absent.
+    studentAttendance: graded ? { status: graded === 'absent' } : null,
+    ...rest,
+  };
+};
+
+describe('resolveOwnSessions', () => {
+  it('keeps a slot with one row as it is', () => {
+    expect(resolveOwnSessions([row({})])).toHaveLength(1);
+  });
+
+  it('keeps the graded lab when two different labs share a slot', () => {
+    const own = row({ subjectId: 1, batch: 'BATCH 1', graded: 'present' });
+    const other = row({ subjectId: 2, subject: { name: 'Python Lab', subjectCode: 'PL' }, batch: 'BATCH 2' });
+    const result = resolveOwnSessions([own, other]);
+    expect(result.map((s) => s.subjectName)).toEqual(['Java Lab']);
+    expect(result[0].attended).toBe(true);
+  });
+
+  it('keeps one row when the same subject is listed for both batches and one is graded', () => {
+    const result = resolveOwnSessions([row({ batch: 'BATCH 1', graded: 'absent' }), row({ batch: 'BATCH 2' })]);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ groupName: 'BATCH 1', attended: false });
+  });
+
+  it('keeps the student’s own batch for an upcoming same-subject slot, known from an earlier graded class', () => {
+    const earlier = row({ sessionDate: '2026-11-11', subjectId: 9, subject: { name: 'Maths', subjectCode: 'M' }, batch: 'BATCH 2', graded: 'present' });
+    const result = resolveOwnSessions([earlier, row({ batch: 'BATCH 1' }), row({ batch: 'BATCH 2' })]);
+    const upcoming = result.filter((s) => s.date === '2026-11-18');
+    expect(upcoming).toHaveLength(1);
+    expect(upcoming[0].groupName).toBe('BATCH 2');
+  });
+
+  it('still keeps exactly one row for a same-subject slot with no evidence either way', () => {
+    expect(resolveOwnSessions([row({ batch: 'BATCH 1' }), row({ batch: 'BATCH 2' })])).toHaveLength(1);
+  });
+
+  it('keeps both labs of a different-subject slot it cannot resolve, rather than guess', () => {
+    const result = resolveOwnSessions([row({ subjectId: 1 }), row({ subjectId: 2, subject: { name: 'Python Lab', subjectCode: 'PL' } })]);
+    expect(result).toHaveLength(2);
+  });
+});

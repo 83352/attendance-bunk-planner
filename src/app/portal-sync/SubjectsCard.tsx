@@ -17,7 +17,15 @@ const SLOW_NOTICE_MS = 8_000;
  * lately), so it is only fetched when the student opens this, never with the
  * first screen.
  */
-export function SubjectsCard({ semNo, target, onLateIssue, delayMs = 0 }: { semNo: number; target: number; /** Entrance delay, so it arrives just after the result. */ delayMs?: number; onLateIssue: (kind: 'no-cookie' | 'rejected' | 'maintenance') => void }) {
+export function SubjectsCard({ semNo, target, available, onLateIssue, delayMs = 0 }: {
+  semNo: number;
+  target: number;
+  /** False when the sign-in wasn't kept (the server has no SESSION_SECRET): there is nothing to fetch the subjects with. */
+  available: boolean;
+  /** Entrance delay, so it arrives just after the result. */
+  delayMs?: number;
+  onLateIssue: (kind: 'no-cookie' | 'rejected' | 'maintenance') => void;
+}) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [subjects, setSubjects] = useState<Extract<SubjectsState, { status: 'ready' }>['subjects']>([]);
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,17 +58,22 @@ export function SubjectsCard({ semNo, target, onLateIssue, delayMs = 0 }: { semN
     <details
       className="group card animate-rise"
       style={{ animationDelay: `${delayMs}ms` }}
-      onToggle={(event) => { if ((event.currentTarget as HTMLDetailsElement).open && phase === 'idle') void load(); }}
+      onToggle={(event) => { if (available && (event.currentTarget as HTMLDetailsElement).open && phase === 'idle') void load(); }}
     >
       <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2 p-4 phone:px-5">
         <span className="heading text-[17px]">Subjects</span>
         <span className={`font-term text-[12px] font-bold ${phase === 'ready' ? (below > 0 ? 'text-error' : 'text-success') : 'text-muted'}`}>
-          {phase === 'ready' ? (below > 0 ? `${below} below ${target}%` : `All at or above ${target}%`) : 'See each subject'}
+          {phase === 'ready' ? (below > 0 ? `${below} below ${target}%` : `All at or above ${target}%`) : available ? 'See each subject' : 'Not available right now'}
           <span aria-hidden="true" className="ml-2 inline-block transition-transform duration-200 group-open:rotate-180">▾</span>
         </span>
       </summary>
 
       <div className="border-t border-edge p-4 phone:p-5">
+        {!available && (
+          <p className="m-0 font-term text-[13px] leading-[1.5] text-muted">
+            dontbunk can&rsquo;t keep you signed in right now, so it can&rsquo;t fetch your subjects. Your result above doesn&rsquo;t depend on them.
+          </p>
+        )}
         {busy && (
           <div role="status" aria-live="polite" className="grid gap-3">
             <div className="h-0.5 overflow-hidden rounded-full bg-edge/40" aria-hidden="true">

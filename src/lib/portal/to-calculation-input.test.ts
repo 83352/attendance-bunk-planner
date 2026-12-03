@@ -64,16 +64,19 @@ describe('findUngradedPastSessions — today', () => {
 });
 
 describe('buildCalculationInput', () => {
-  it('builds exactCounts from primaryAttendance plus the answered past overrides', () => {
+  it('builds the counts from primaryAttendance plus the answered past overrides', () => {
     const input = buildCalculationInput(data, 75, { attended: 1, bunked: 0 }, now);
-    expect(input.exactCounts).toEqual({ held: 101, attended: 81 });
+    expect({ held: input.held, attended: input.attended }).toEqual({ held: 101, attended: 81 });
   });
 
   it('expands future sessions into one DatedPeriod per period, excluding suspended and past/today ones', () => {
     const input = buildCalculationInput(data, 75, { attended: 0, bunked: 0 }, now);
-    expect(input.futurePeriods).toHaveLength(2); // the 2-period lab on 09-15 only
-    expect(input.futurePeriods?.every((p) => p.date === '2026-09-15')).toBe(true);
-    expect(input.futurePeriods?.map((p) => p.sequence)).toEqual([4, 5]);
+    expect(input.futurePeriods).toEqual([{ date: '2026-09-15', weekday: 2 }, { date: '2026-09-15', weekday: 2 }]); // the 2-period lab only
+  });
+
+  it('never uses the portal\'s own percentage, so an odd value there cannot break the result', () => {
+    const odd = { ...data, primaryAttendance: { ...data.primaryAttendance, percentage: 100.0001 } };
+    expect(calculateAttendance(buildCalculationInput(odd, 75, { attended: 0, bunked: 0 }, now)).currentPercentage).toBeCloseTo(80);
   });
 
   it('produces a request the engine accepts end to end', () => {
@@ -158,6 +161,6 @@ describe('pastOverridesFromAnswers', () => {
     const portal = { ...data, primaryAttendance: { ...data.primaryAttendance, numberOfClasses: 348, present: 277 } };
     const overrides = pastOverridesFromAnswers([single, double], { [answerKey(single)]: 'attended', [answerKey(double)]: 'bunked' });
     const input = buildCalculationInput(portal, 75, overrides, now);
-    expect(input.exactCounts).toEqual({ held: 351, attended: 278 });
+    expect({ held: input.held, attended: input.attended }).toEqual({ held: 351, attended: 278 });
   });
 });

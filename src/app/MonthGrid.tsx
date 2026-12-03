@@ -1,6 +1,6 @@
 'use client';
 
-import { currentIstDate, type MonthCalendarData } from '@/domain/schedule/calendar';
+import type { MonthCalendarData } from '@/domain/schedule/calendar';
 import { formatDay } from '@/lib/format-date';
 import type { PortalTimetableSession } from '@/lib/portal/campx-client';
 import { dayHasDetails } from '@/lib/portal/month-data';
@@ -37,6 +37,8 @@ type MonthGridProps = {
   showHeading?: boolean;
   /** The day's real sessions from the portal timetable, keyed by ISO date. Enables tap-to-expand. */
   sessionsByDate?: Map<string, PortalTimetableSession[]>;
+  /** Today (YYYY-MM-DD, India): tells upcoming classes from ones that are waiting to be marked. */
+  todayIso: string;
   expandedDay?: string | null;
   onDayClick?: (iso: string) => void;
   /** Periods the student can answer from the tapped day (keys from answerKey), and the handler. */
@@ -48,7 +50,7 @@ type MonthGridProps = {
  * One month's day grid: period count, and colored markers for holidays,
  * exams, and working Saturdays. Tapping a day shows its real classes.
  */
-export function MonthGrid({ data, showHeading = true, sessionsByDate, expandedDay, onDayClick, answerableKeys, onAnswer }: MonthGridProps) {
+export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, expandedDay, onDayClick, answerableKeys, onAnswer }: MonthGridProps) {
   const { year, month, blanks, dayCells } = data;
 
   const rows: (typeof dayCells[number] | null)[][] = [];
@@ -81,7 +83,7 @@ export function MonthGrid({ data, showHeading = true, sessionsByDate, expandedDa
                 ),
               )}
             </div>
-            {expandedCell && <DayExpansion cell={expandedCell} sessions={sessionsByDate?.get(expandedCell.iso) ?? []} answerableKeys={answerableKeys} onAnswer={onAnswer} />}
+            {expandedCell && <DayExpansion cell={expandedCell} sessions={sessionsByDate?.get(expandedCell.iso) ?? []} todayIso={todayIso} answerableKeys={answerableKeys} onAnswer={onAnswer} />}
           </div>
         );
       })}
@@ -156,9 +158,8 @@ function sessionStatus(session: PortalTimetableSession, todayIso: string): { lab
 }
 
 /** The tapped day's real timetable rows, straight from the portal. */
-function DayExpansion({ cell, sessions, answerableKeys, onAnswer }: { cell: MonthCalendarData['dayCells'][number]; sessions: PortalTimetableSession[]; answerableKeys?: ReadonlySet<string>; onAnswer?: (session: PortalTimetableSession, answer: Answer) => void }) {
+function DayExpansion({ cell, sessions, todayIso, answerableKeys, onAnswer }: { cell: MonthCalendarData['dayCells'][number]; sessions: PortalTimetableSession[]; todayIso: string; answerableKeys?: ReadonlySet<string>; onAnswer?: (session: PortalTimetableSession, answer: Answer) => void }) {
   const dayLabel = formatDay(cell.iso);
-  const todayIso = currentIstDate(new Date());
   return (
     <div className="my-1.5 rounded-[var(--ui-radius-sm)] border border-edge bg-paper p-3 shadow-[var(--shadow-hard-sm)] [animation:var(--animate-calendar-pop)]">
       <div className="mb-2 flex items-center justify-between">

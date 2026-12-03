@@ -33,7 +33,7 @@ Open http://localhost:3000. Signing in needs a real CampX account.
 
 | Variable | Needed | What it does |
 | --- | --- | --- |
-| `SESSION_SECRET` | Production | Long random string used to encrypt the sign-in cookie. Without it, sign-in still works but students are asked again on every visit. Changing it signs everyone out. |
+| `SESSION_SECRET` | Production | Long random string used to encrypt the sign-in cookie. Without it, sign-in still works for that visit only: students are asked again next time and the Subjects list isn't available. Changing it signs everyone out. |
 | `NEXT_PUBLIC_SITE_URL` | Optional | Public URL for metadata, `robots.txt` and the sitemap. Defaults to `https://dontbunk.vercel.app`. |
 | `NEXT_PUBLIC_SHOW_DATA_CHECK` | Optional | `1` shows the "Data check" panel and per-call portal timings, for debugging against the portal. |
 | `PORTAL_TIMING_LOG` | Optional | `1` (or `true`) logs each portal call's status and duration in production (always on in development). |
@@ -68,6 +68,8 @@ Calendar precedence for each day:
 5. Other weekend: zero periods
 
 Today is excluded. Planning starts tomorrow and runs to the end of the semester.
+
+The counts are the portal's own held and attended periods, plus the student's answers for periods it hasn't marked yet. Exam periods count toward the percentage but can't be bunked, so the bunk budget never exceeds the regular periods left.
 
 ## Security
 

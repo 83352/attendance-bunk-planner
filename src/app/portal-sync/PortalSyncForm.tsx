@@ -43,6 +43,8 @@ export function PortalSyncForm({ initialState }: { initialState: PortalSyncState
         key={`${state.data.primaryAttendance.numberOfClasses}-${state.data.primaryAttendance.present}-${state.data.timetable.length}`}
         data={state.data}
         overrides={state.overrides}
+        subjectsAvailable={state.kept}
+        serverNow={state.serverNow}
         onLateIssue={(kind) => setLateIssue({ during: state, kind })}
       />
     </div>

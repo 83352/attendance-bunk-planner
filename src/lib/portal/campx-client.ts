@@ -1,8 +1,7 @@
 /**
  * A thin client for the CampX student portal's own (unofficial, undocumented)
  * API, confirmed against the real web client's own requests — field names
- * and values watched directly from the portal, not guessed. See
- * `scripts/portal-probe` notes in the project history for how this was found.
+ * and values watched directly from the portal, not guessed.
  *
  * Security policy, non-negotiable:
  *   - The password passed to `signIn()` is used for exactly one request and is
@@ -16,8 +15,7 @@
 import { checkCurrentSemester, checkPrimaryAttendance, checkSemesterSummary, checkTimetableRows, PortalContractError } from './contract';
 
 const API_BASE = 'https://api.campx.in';
-// This client is specific to MGIT's CampX workspace, matching the rest of
-// the app (BRANCH_GROUPS, section names, etc. are all MGIT-specific too).
+// This client is specific to MGIT's CampX workspace.
 const PLAIN_HEADERS = {
   'x-tenant-id': 'mgit',
   'x-institution-code': 'mgit',
@@ -194,7 +192,7 @@ async function getJson<T>(session: PortalSession, path: string, check: (body: un
  * `resolveOwnSessions` below); it's confirmed only non-null on the row that
  * belongs to them, for any session that's already happened.
  */
-type RawClassroomTimetableRow = {
+export type RawClassroomTimetableRow = {
   sessionDate: string; // YYYY-MM-DD
   fromTime: string; // HH:MM:SS
   toTime: string;
@@ -228,7 +226,7 @@ export type PortalTimetableSession = {
   completed: boolean;
   /** Present/absent for this session, if the portal has already recorded it. */
   attended: boolean | null;
-  /** Built from the admin's calendar patches, not read from the portal (see `patchedTimetable`). */
+  /** Built from the hand-entered calendar patches, not read from the portal (see `patchedTimetable`). */
   synthetic?: boolean;
 };
 
@@ -243,7 +241,7 @@ export type PortalTimetableSession = {
  * than silently dropping one — that's the one case this can't resolve from
  * data alone.
  */
-function resolveOwnSessions(rows: RawClassroomTimetableRow[]): PortalTimetableSession[] {
+export function resolveOwnSessions(rows: RawClassroomTimetableRow[]): PortalTimetableSession[] {
   const mineSubjectIds = new Set(rows.filter((r) => r.studentAttendance !== null).map((r) => r.subjectId));
   // Matched by NAME, not id: the portal gives each subject's lab its own
   // group ids ("BATCH 2" is 536 for one lab and 540 for another), so an id
@@ -278,9 +276,8 @@ function resolveOwnSessions(rows: RawClassroomTimetableRow[]): PortalTimetableSe
 
   const result: PortalTimetableSession[] = [];
   for (const group of byKey.values()) {
-    const distinctSubjects = new Set(group.map((r) => r.subjectId));
-    if (distinctSubjects.size === 1) {
-      result.push(...group.map(toSession));
+    if (group.length === 1) {
+      result.push(toSession(group[0]));
       continue;
     }
     // Strongest evidence first: a recorded attendance on this very row. Then
@@ -290,8 +287,19 @@ function resolveOwnSessions(rows: RawClassroomTimetableRow[]): PortalTimetableSe
     const graded = group.filter((r) => r.studentAttendance !== null);
     const byGroup = group.filter((r) => r.groups.some((g) => myGroupNames.has(g.name)));
     const bySubject = group.filter((r) => mineSubjectIds.has(r.subjectId));
-    const resolved = [graded, byGroup, bySubject].find((candidates) => candidates.length > 0 && candidates.length < group.length);
-    result.push(...(resolved ?? group).map(toSession));
+    const resolved = [graded, byGroup, bySubject].find((candidates) => candidates.length > 0 && candidates.length < group.length) ?? group;
+    // Rows left for the same subject at the same time are one class listed once
+    // per batch (both halves in the same lab subject, different rooms). A student
+    // sits only one of them, so keep one, or its periods count twice and the
+    // other batch's unmarked row is asked about. `resolved` keeps the evidence
+    // order of `group`, so prefer a graded row, then one in the student's batch.
+    const rank = (r: RawClassroomTimetableRow) => (r.studentAttendance !== null ? 0 : r.groups.some((g) => myGroupNames.has(g.name)) ? 1 : 2);
+    const bestPerSubject = new Map<number, RawClassroomTimetableRow>();
+    for (const row of resolved) {
+      const kept = bestPerSubject.get(row.subjectId);
+      if (!kept || rank(row) < rank(kept)) bestPerSubject.set(row.subjectId, row);
+    }
+    result.push(...[...bestPerSubject.values()].map(toSession));
   }
   return result.sort((a, b) => (a.date + a.fromTime).localeCompare(b.date + b.fromTime));
 }

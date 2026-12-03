@@ -31,8 +31,8 @@ function dayAttendance(sessions: PortalTimetableSession[]): 'attended' | 'bunked
 
 /**
  * One month's day cells for the calendar, built from the (already patched)
- * portal timetable instead of an admin-entered timetable. Same output shape
- * as the domain's `monthCalendarData`, so the grid renders identically.
+ * portal timetable. Day types follow the same precedence as the result:
+ * holiday, then exam, then working Saturday.
  */
 export function portalMonthData(
   timetable: PortalTimetableSession[],

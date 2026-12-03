@@ -1,6 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import { PortalContractError } from '@/lib/portal/contract';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import { cachedSubjects, forgetSession } from '@/lib/portal/portal-cache';
@@ -21,7 +22,17 @@ export type PortalSyncState =
   /** The portal no longer answers the way dontbunk expects (see contract.ts): the whole site is blocked until it is fixed. */
   | { status: 'maintenance' }
   | { status: 'error'; message: string; /** Which portal calls ran and how long each took, shown under the error when something was slow or failed. */ timings?: CallTiming[]; /** The stored sign-in is no longer valid, so the form should be shown. */ sessionExpired?: boolean }
-  | { status: 'success'; data: PortalSyncResult; overrides: CalendarOverrides | null; /** The signed-in student's roll number, if known. */ rollNumber: string | null };
+  | {
+      status: 'success';
+      data: PortalSyncResult;
+      overrides: CalendarOverrides | null;
+      /** The signed-in student's roll number, if known. */
+      rollNumber: string | null;
+      /** Whether the sign-in is kept for later requests. Without it (no SESSION_SECRET) the subjects list can't be loaded. */
+      kept: boolean;
+      /** When the server built this state (ms since epoch), so the page hydrates with the same "now" it was rendered with. */
+      serverNow: number;
+    };
 
 /**
  * One action for the whole signed-in lifecycle, picked by the form's `intent`:
@@ -86,8 +97,15 @@ export async function syncFromPortal(_: PortalSyncState, formData: FormData): Pr
   byRollNumber.clear(rollNumber);
   // If it can't be stored (no SESSION_SECRET), sign-in still works for this visit; they'll just be asked again next time.
   const session = { ...login.session, rollNumber };
-  await storeSession(session);
-  return loadSyncState(session, log);
+  const kept = await storeSession(session);
+  const state = await loadSyncState(session, log, kept);
+  if (!kept) {
+    // Nothing can use this sign-in again (it isn't stored anywhere), and log-out
+    // won't find it later, so end it at CampX now instead of leaving it open.
+    forgetSession(session);
+    after(() => signOut(session));
+  }
+  return state;
 }
 
 export type SubjectsState =

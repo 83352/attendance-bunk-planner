@@ -6,20 +6,10 @@ import { resultTier, tierFor } from './result-tier';
 const future: DatedPeriod[] = Array.from({ length: 20 }, (_, index) => ({
   date: `2026-02-${String(2 + Math.floor(index / 2)).padStart(2, '0')}`,
   weekday: 1,
-  sequence: (index % 2) + 1,
-  start: '09:00',
-  end: '10:00',
 }));
 
 const at = (held: number, attended: number, target: number, futurePeriods: DatedPeriod[] = future) =>
-  calculateAttendance({
-    config: { semesterStart: '', semesterEnd: '', timetable: [], holidays: [], specialSaturdays: [], exams: [] },
-    now: new Date('2026-02-01T03:30:00.000Z'),
-    currentPercentage: (attended / held) * 100,
-    targetPercentage: target,
-    exactCounts: { held, attended },
-    futurePeriods,
-  });
+  calculateAttendance({ held, attended, targetPercentage: target, futurePeriods, exams: [] });
 
 describe('resultTier', () => {
   it('is lime when at or above 75% with room to bunk, and yellow when there is none left', () => {

@@ -58,10 +58,11 @@ export function checkPrimaryAttendance(body: unknown, path = 'my-secondary-atten
   return {
     numberOfClasses: field(attendance, 'numberOfClasses', num, at),
     present: field(attendance, 'present', num, at),
-    // Only shown in the portal's raw data, never used in a calculation.
+    // Only shown in the portal's raw data, never used in a calculation: the
+    // percentage is worked out from the counts, so an odd value here can't break the result.
     absent: typeof attendance.absent === 'number' ? attendance.absent : 0,
     totalSessionsIncludingActivity: typeof attendance.totalSessionsIncludingActivity === 'number' ? attendance.totalSessionsIncludingActivity : 0,
-    percentage: field(attendance, 'percentage', num, at),
+    percentage: typeof attendance.percentage === 'number' ? attendance.percentage : 0,
   };
 }
 

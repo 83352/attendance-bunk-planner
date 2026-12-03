@@ -108,11 +108,22 @@ export async function clearStoredSession(): Promise<void> {
   }
 }
 
-/** Everything the page shows, for an already-signed-in session. Never throws: failures come back as an error state. */
-export async function loadSyncState(session: PortalSession, log: CallTiming[] = []): Promise<PortalSyncState> {
+/**
+ * Everything the page shows, for an already-signed-in session. Never throws:
+ * failures come back as an error state. `kept` says whether the session is
+ * stored for later requests (see storeSession).
+ */
+export async function loadSyncState(session: PortalSession, log: CallTiming[] = [], kept = true): Promise<PortalSyncState> {
   try {
     const data = await cachedPortalData(session, log);
-    return { status: 'success', data, overrides: loadCalendarOverrides(yearOfSemester(data.currentSemNo)), rollNumber: session.rollNumber ?? null };
+    return {
+      status: 'success',
+      data,
+      overrides: loadCalendarOverrides(yearOfSemester(data.currentSemNo)),
+      rollNumber: session.rollNumber ?? null,
+      kept,
+      serverNow: Date.now(),
+    };
   } catch (error) {
     if (error instanceof PortalContractError) {
       // Names the endpoint and field only, never any of the student's data.

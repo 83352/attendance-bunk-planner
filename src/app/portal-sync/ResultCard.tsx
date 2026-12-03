@@ -59,11 +59,11 @@ export function ResultCard({ result, tier }: { result: AttendanceResult; tier: T
           )}
         </p>
         <p className="m-0 mt-2 text-[14px] leading-[1.45]">
-          You&rsquo;re at <strong className="tabular-nums">{result.updatedCurrentPercentage.toFixed(2)}%</strong> now · {target}% is the college minimum
+          You&rsquo;re at <strong className="tabular-nums">{result.currentPercentage.toFixed(2)}%</strong> now · {target}% is the college minimum
         </p>
       </div>
       <div className="grid grid-cols-2 gap-px border-t border-edge bg-edge phone:grid-cols-4">
-        <Stat label="Held so far" value={<Count value={result.heldSoFar} />} note={`${result.updatedCurrentPercentage.toFixed(2)}%`} />
+        <Stat label="Held so far" value={<Count value={result.heldPeriods} />} note={`${result.currentPercentage.toFixed(2)}%`} />
         <Stat
           label="Periods left"
           value={<Count value={result.regularRemainingPeriods} />}

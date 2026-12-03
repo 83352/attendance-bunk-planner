@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useSyncExternalStore } from 'react';
+import { currentIstDate } from '@/domain/schedule/calendar';
 import { calculateAttendance } from '@/domain/attendance/engine';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import type { PortalSyncResult, PortalTimetableSession } from '@/lib/portal/campx-client';
@@ -14,6 +15,7 @@ import {
   patchedTimetable,
 } from '@/lib/portal/to-calculation-input';
 import { SHOW_DATA_CHECK } from '@/lib/data-check';
+import { useNow } from '@/lib/use-now';
 import { MonthCalendar } from '../MonthCalendar';
 import { RawDataDump } from './RawDataDump';
 import { SubjectsCard } from './SubjectsCard';
@@ -25,8 +27,19 @@ import { UngradedList } from './UngradedList';
 const TARGET = 75;
 
 /** Everything that happens once we have real portal data: ask about ungraded past sessions, then compute and show the result. */
-export function SyncedResult({ data, overrides, onLateIssue }: { data: PortalSyncResult; overrides: CalendarOverrides | null; /** The subjects list found the sign-in expired, or the portal changed shape. */ onLateIssue: (kind: 'no-cookie' | 'rejected' | 'maintenance') => void }) {
-  const now = useMemo(() => new Date(), []);
+export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, onLateIssue }: {
+  data: PortalSyncResult;
+  overrides: CalendarOverrides | null;
+  /** False when the sign-in isn't kept, so the subjects list (loaded later, with the kept sign-in) can't be fetched. */
+  subjectsAvailable: boolean;
+  /** When the server rendered this, so hydration draws the same thing; the live clock takes over after. */
+  serverNow: number;
+  /** The subjects list found the sign-in expired, or the portal changed shape. */
+  onLateIssue: (kind: 'no-cookie' | 'rejected' | 'maintenance') => void;
+}) {
+  // Kept current while the page is open: a class ending or midnight passing updates the questions and the result.
+  const now = useNow(serverNow);
+  const todayIso = currentIstDate(now);
   const ungraded = useMemo(() => findUngradedPastSessions(data, now, overrides), [data, now, overrides]);
   const patched = useMemo(() => patchedTimetable(data, overrides, now), [data, overrides, now]);
   const patchNotes = useMemo(() => describeActivePatches(data, overrides, now), [data, overrides, now]);
@@ -90,7 +103,7 @@ export function SyncedResult({ data, overrides, onLateIssue }: { data: PortalSyn
         </section>
       )}
 
-      <SubjectsCard semNo={data.currentSemNo} target={TARGET} onLateIssue={onLateIssue} delayMs={60} />
+      <SubjectsCard semNo={data.currentSemNo} target={TARGET} available={subjectsAvailable} onLateIssue={onLateIssue} delayMs={60} />
 
       {result && headsUp.length > 0 && (
         <section className="card animate-rise border-l-[length:6px] !border-l-orange bg-warning-bg p-4" role="note" style={{ animationDelay: '90ms' }}>
@@ -105,6 +118,7 @@ export function SyncedResult({ data, overrides, onLateIssue }: { data: PortalSyn
         <MonthCalendar
           timetable={calendarTimetable}
           overrides={overrides}
+          todayIso={todayIso}
           needsAnswerDates={needsAnswerDates}
           answerableKeys={ungradedKeys}
           onAnswer={onAnswer}

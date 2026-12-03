@@ -27,6 +27,9 @@ describe('portal response checks', () => {
   it('does not require fields dontbunk never reads', () => {
     expect(checkTimetableRows([{ ...row, faculties: undefined }])[0].faculties).toEqual([]);
     expect(checkPrimaryAttendance({ primaryAttendance: { numberOfClasses: 1, present: 1, percentage: 100 } }).absent).toBe(0);
+    // The percentage is worked out from the counts, so a missing or odd one is harmless.
+    expect(checkPrimaryAttendance({ primaryAttendance: { numberOfClasses: 1, present: 1 } }).percentage).toBe(0);
+    expect(checkPrimaryAttendance({ primaryAttendance: { numberOfClasses: 1, present: 1, percentage: '100%' } }).present).toBe(1);
   });
 
   it.each([
@@ -36,7 +39,7 @@ describe('portal response checks', () => {
     ['a missing subject', () => checkTimetableRows([{ ...row, subject: null }])],
     ['attendance status that is no longer a boolean', () => checkTimetableRows([{ ...row, studentAttendance: { status: 'ABSENT' } }])],
     ['attendance moved under another name', () => checkPrimaryAttendance({ attendance: primary.primaryAttendance })],
-    ['a percentage sent as text', () => checkPrimaryAttendance({ primaryAttendance: { ...primary.primaryAttendance, percentage: '80%' } })],
+    ['a count sent as text', () => checkPrimaryAttendance({ primaryAttendance: { ...primary.primaryAttendance, present: '80' } })],
     ['no current semester', () => checkCurrentSemester({ semester: 3 })],
     ['subjects missing', () => checkSemesterSummary({ currentSemNo: 3 })],
     ['a subject whose counts changed type', () => checkSemesterSummary({ currentSemNo: 3, subjects: [{ subjectName: 'Maths', numberOfClasses: '10', present: 8 }] })],

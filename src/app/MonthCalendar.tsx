@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { currentIstDate } from '@/domain/schedule/calendar';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import type { PortalTimetableSession } from '@/lib/portal/campx-client';
 import { portalMonthData, semesterBounds } from '@/lib/portal/month-data';
@@ -26,6 +25,8 @@ function clamp(value: number, min: number, max: number): number {
 type MonthCalendarProps = {
   timetable: PortalTimetableSession[];
   overrides: CalendarOverrides | null;
+  /** Today in India (YYYY-MM-DD), from the page's clock so the calendar and the result agree on what "today" is. */
+  todayIso: string;
   /** Days with a past period still waiting for the student's answer: marked with a "?". */
   needsAnswerDates?: ReadonlySet<string>;
   /** Keys (see answerKey) of periods the student can answer from a tapped day, and the handler. */
@@ -33,9 +34,8 @@ type MonthCalendarProps = {
   onAnswer?: (session: PortalTimetableSession, answer: Answer) => void;
 };
 
-export function MonthCalendar({ timetable, overrides, needsAnswerDates, answerableKeys, onAnswer }: MonthCalendarProps) {
+export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates, answerableKeys, onAnswer }: MonthCalendarProps) {
   const bounds = semesterBounds(timetable, overrides);
-  const todayIso = currentIstDate(new Date());
   const [viewKey, setViewKey] = useState<number | null>(null);
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
@@ -84,6 +84,7 @@ export function MonthCalendar({ timetable, overrides, needsAnswerDates, answerab
           data={data}
           showHeading={false}
           sessionsByDate={sessionsByDate}
+          todayIso={todayIso}
           expandedDay={expandedDay}
           onDayClick={(iso) => setExpandedDay((prev) => (prev === iso ? null : iso))}
           answerableKeys={answerableKeys}
