@@ -49,16 +49,17 @@ Separately, the site switches itself off for a student whose portal responses no
 
 ## Updating the calendar
 
-The portal is often late to publish a holiday, a special Saturday or the next exam's dates. Add them to `src/lib/portal/calendar-overrides.json`, keyed by year of study (semesters 3 and 4 are year `"2"`), and push:
+The portal is often late to publish a holiday, a special Saturday or the next exam's dates. Add them to `src/lib/portal/calendar-overrides.json`, keyed by CampX semester number (`"4"` for semester 4), and push:
 
 ```json
+"start": "2026-11-30",
 "holidays": [{ "name": "Dussehra vacation", "start": "2026-10-19", "end": "2026-10-23" }],
 "specialSaturdays": [{ "date": "2026-10-10", "copiedWeekday": 5 }],
 "exams": [{ "name": "Mid 2", "start": "2026-11-02", "end": "2026-11-07", "periodsPerDay": 2 }],
 "ignoredSessions": [{ "date": "2026-07-18", "subjectName": "Node JS/React JS/Django", "fromTime": "11:15", "reason": "Portal bug" }]
 ```
 
-Dates are `YYYY-MM-DD`; `copiedWeekday` is 1 (Monday) to 5 (Friday). The portal always wins once it publishes the same thing, so stale entries are harmless.
+Dates are `YYYY-MM-DD`; `copiedWeekday` is 1 (Monday) to 5 (Friday). `start` is the semester's first day: anything dated before it is ignored, so one semester's entries never carry into the next. Add a new entry when a semester begins. The portal always wins once it publishes the same thing, so stale entries are harmless.
 
 ## Calculation rules
 

@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { cookies } from 'next/headers';
-import { loadCalendarOverrides, yearOfSemester } from '@/lib/portal/calendar-overrides';
+import { loadCalendarOverrides } from '@/lib/portal/calendar-overrides';
 import { PortalContractError } from '@/lib/portal/contract';
 import { PortalSessionExpiredError, PortalSlowError, type CallTiming, type PortalSession } from '@/lib/portal/campx-client';
 import { cachedPortalData, forgetSession } from '@/lib/portal/portal-cache';
@@ -119,7 +119,7 @@ export async function loadSyncState(session: PortalSession, log: CallTiming[] = 
     return {
       status: 'success',
       data,
-      overrides: loadCalendarOverrides(yearOfSemester(data.currentSemNo)),
+      overrides: loadCalendarOverrides(data.currentSemNo),
       rollNumber: session.rollNumber ?? null,
       kept,
       serverNow: Date.now(),

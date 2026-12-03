@@ -2,9 +2,13 @@ import { dateInRange, type MonthCalendarData } from '@/domain/schedule/calendar'
 import type { CalendarOverrides } from './calendar-overrides';
 import type { PortalTimetableSession } from './campx-client';
 
-/** First and last day anything is scheduled (portal rows plus the manual calendar's exams) — the range the month calendar can page through. */
+/** First and last day anything is scheduled (portal rows, the manual calendar's exams and its semester start): the range the month calendar can page through. */
 export function semesterBounds(timetable: PortalTimetableSession[], overrides: CalendarOverrides | null): { start: string; end: string } | null {
-  const dates = [...timetable.map((s) => s.date), ...(overrides?.exams.flatMap((e) => [e.start, e.end]) ?? [])].sort();
+  const dates = [
+    ...timetable.map((s) => s.date),
+    ...(overrides?.exams.flatMap((e) => [e.start, e.end]) ?? []),
+    ...(overrides?.start ? [overrides.start] : []),
+  ].sort();
   return dates.length === 0 ? null : { start: dates[0], end: dates[dates.length - 1] };
 }
 

@@ -83,7 +83,7 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
 
   const headsUp = [
     ...patchNotes,
-    ...(!overrides ? ['There is no manual calendar for your year, so holidays and exams the portal has not published yet are not accounted for.'] : []),
+    ...(!overrides ? ['There is no manual calendar for your semester, so holidays and exams the portal has not published yet are not accounted for.'] : []),
     ...(hasUnscheduledExamGap(now, overrides) ? ['The next exam is not scheduled yet, so this number does not account for it.'] : []),
   ];
 

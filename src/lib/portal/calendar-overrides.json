@@ -1,6 +1,6 @@
 {
-  "_readme": "Edit this file when the portal hasn't caught up yet, then push. Keyed by year of study (semesters 3-4 = year 2). Dates are YYYY-MM-DD. copiedWeekday: 1 = Monday ... 5 = Friday. The portal always wins once it publishes the same thing, so stale entries are harmless.",
-  "2": {
+  "_readme": "Edit this file when the portal hasn't caught up yet, then push. Keyed by CampX semester number. `start` is the semester's first day: anything dated before it is ignored, so an entry can't leak into the next semester. Dates are YYYY-MM-DD. copiedWeekday: 1 = Monday ... 5 = Friday. The portal always wins once it publishes the same thing, so stale entries are harmless.",
+  "3": {
     "holidays": [
       { "name": "Bonalu", "start": "2026-08-10", "end": "2026-08-10" },
       { "name": "Eid Milad-un-Nabi", "start": "2026-08-26", "end": "2026-08-26" },
@@ -24,5 +24,12 @@
       { "name": "Environmental Science (Mid 1)", "start": "2026-10-31", "end": "2026-10-31", "periodsPerDay": 2 },
       { "name": "Mid 2", "start": "2026-11-02", "end": "2026-11-07", "periodsPerDay": 2 }
     ]
+  },
+  "4": {
+    "start": "2026-11-30",
+    "holidays": [],
+    "specialSaturdays": [],
+    "ignoredSessions": [],
+    "exams": []
   }
 }
