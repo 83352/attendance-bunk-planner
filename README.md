@@ -75,6 +75,12 @@ Today is excluded. Planning starts tomorrow and runs to the end of the semester.
 
 The counts are the portal's own held and attended periods, plus the student's answers for periods it hasn't marked yet. Exam periods count toward the percentage but can't be bunked, so the bunk budget never exceeds the regular periods left.
 
+The rules come from MGIT's academic regulations: clause 6 of MR-25 (students admitted from 2025) and clause 8 of MR-22 (earlier batches) say the same thing.
+
+- A student needs 75% aggregate attendance across all credit and mandatory courses to sit the Semester End Examinations. This is the overall figure, not each subject's, which is why the Subjects list is for information only.
+- Appearing for a theory course's internal (mid-term) exam earns two periods of attendance for that course. The calendar models a mid-term week as two attended periods a day, which matches when there's one theory exam a day.
+- From 65% to under 75%, the Institute Academic Committee may condone the shortage on medical grounds, for a fee. Below 65% is never condoned. Without condonation, the student is detained and that semester's registration is cancelled. dontbunk plans to 75% and never counts on condonation.
+
 ## Security
 
 - The CampX password is used for exactly one request to the portal and is never stored or logged.
