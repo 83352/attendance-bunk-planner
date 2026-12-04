@@ -61,7 +61,7 @@ export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, 
     <div className="rounded-[var(--ui-radius-sm)] border border-edge bg-surface p-3 phone:p-4">
       {showHeading && <div className="mb-3 font-term text-[13px] leading-[1.2] font-extrabold uppercase tracking-[.5px] text-teal">{MONTH_NAMES[month]} {year}</div>}
       <div className="grid grid-cols-7 gap-1">
-        {WEEKDAY_LABELS.map((label) => <span key={label} className="py-1 text-center font-term text-[11px] font-bold uppercase text-muted">{label}</span>)}
+        {WEEKDAY_LABELS.map((label, index) => <span key={label} className={`py-1 text-center font-term text-[11px] font-bold uppercase ${index === 0 || index === 6 ? 'text-error' : 'text-muted'}`}>{label}</span>)}
       </div>
       <div className="mt-1 grid gap-1">
       {rows.map((row, rowIndex) => {
@@ -100,8 +100,9 @@ function DayCell({ cell, isExpanded, isTappable, onDayClick }: DayCellProps) {
 
   let className = 'relative flex h-[44px] flex-col items-center justify-center rounded-[var(--ui-radius-sm)] border-[length:var(--ui-border-sm)] text-[12px] transition-[transform,border-color,box-shadow] duration-150';
   const empty = !inSemester || (count === 0 && !isHoliday && !isExam && !isSpecialSaturday);
-  // A day of this month with no college reads plainly, like a calendar app's weekend: no box, grey number.
-  if (empty) className += ' border-transparent bg-transparent text-muted';
+  // A day with no college reads plainly, like a calendar app's: no box, a grey number, or red at the weekend.
+  const weekday = new Date(`${iso}T00:00:00Z`).getUTCDay();
+  if (empty) className += ` border-transparent bg-transparent ${weekday === 0 || weekday === 6 ? 'text-error' : 'text-muted'}`;
   else if (isHoliday) className += ' bg-holiday-bg border-edge text-holiday-ink';
   else if (isExam) className += ' bg-exam-bg border-edge text-exam-ink';
   else if (isSpecialSaturday) className += ' bg-special-bg border-edge text-special-ink';
