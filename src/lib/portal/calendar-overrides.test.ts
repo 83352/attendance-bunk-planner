@@ -55,10 +55,12 @@ describe('the calendar file against the regulations', () => {
       const mid2 = exams.find((e) => e.name === 'Mid 2')!;
       expect(weekday(start!)).toBe(1);
       for (const mid of [mid1, mid2]) {
-        expect([weekday(mid.start), days(mid.start, mid.end)]).toEqual([1, 5]); // Monday to Saturday
+        expect(weekday(mid.start)).toBe(1);
+        expect(days(mid.start, mid.end)).toBeGreaterThanOrEqual(4); // Monday to Friday (five exams) or Saturday
+        expect(days(mid.start, mid.end)).toBeLessThanOrEqual(5);
       }
       expect(days(start!, mid1.start)).toBe(8 * 7);
-      expect(days(mid1.end, mid2.start)).toBe(8 * 7 + 2);
+      expect(days(mid1.start, mid2.start)).toBe(9 * 7);
     });
   }
 });
@@ -78,14 +80,14 @@ describe('semester 4 with the real calendar file', () => {
   });
 
   it('runs the calendar from the semester start, not semester 3’s exams, to the last mid-term', () => {
-    expect(semesterBounds(data.timetable, overrides)).toEqual({ start: '2026-11-30', end: '2027-04-03' });
+    expect(semesterBounds(data.timetable, overrides)).toEqual({ start: '2026-11-30', end: '2027-04-02' });
   });
 
   it('uses the almanac’s mid-term weeks as compulsory exam periods', () => {
     const now = new Date('2026-12-08T06:00:00Z');
     const result = calculateAttendance(buildCalculationInput(data, 75, { attended: 0, bunked: 0 }, now, overrides));
-    // Mid 1 (25–30 Jan) and Mid 2 (29 Mar – 3 Apr): six days each, two periods a day.
-    expect(result.examPeriodsRemaining).toBe(24);
+    // Mid 1 (25–29 Jan) and Mid 2 (29 Mar – 2 Apr): five exams each, two periods a day.
+    expect(result.examPeriodsRemaining).toBe(20);
     expect(result.maximumBunks).toBe(0); // no regular classes on the portal yet, so nothing to bunk
   });
 });

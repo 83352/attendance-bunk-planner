@@ -31,6 +31,8 @@ export function currentIstDate(now: Date): string {
 export type MonthDayCell = {
   day: number;
   iso: string;
+  /** A neighbouring month's day, shown so the first and last weeks run on. */
+  outsideMonth: boolean;
   count: number;
   inSemester: boolean;
   isHoliday: boolean;
@@ -53,8 +55,10 @@ export type MonthCalendarData = {
   year: number;
   /** 0-indexed, matches Date#getUTCMonth(). */
   month: number;
-  /** Leading blank cells so day 1 lands on the correct weekday column (Sunday-start). */
-  blanks: number;
+  /** The previous month's last days, so day 1 lands on its weekday column (Sunday-start). */
+  leadingCells: MonthDayCell[];
   dayCells: MonthDayCell[];
+  /** The next month's first days, to finish the last week. */
+  trailingCells: MonthDayCell[];
   totalPeriods: number;
 };

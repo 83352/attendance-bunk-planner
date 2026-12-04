@@ -1,4 +1,4 @@
-import { dateInRange, type MonthCalendarData } from '@/domain/schedule/calendar';
+import { dateInRange, type MonthCalendarData, type MonthDayCell } from '@/domain/schedule/calendar';
 import type { CalendarOverrides } from './calendar-overrides';
 import type { PortalTimetableSession } from './campx-client';
 
@@ -48,17 +48,10 @@ export function portalMonthData(
   /** Dates with a past period the student still has to answer (see findUngradedPastSessions). */
   needsAnswerDates: ReadonlySet<string> = new Set(),
 ): MonthCalendarData {
-  const blanks = new Date(Date.UTC(year, month, 1)).getUTCDay();
-  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  let totalPeriods = 0;
-
-  const dayCells = Array.from({ length: daysInMonth }, (_, index) => {
-    const day = index + 1;
-    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const cellFor = (iso: string, outsideMonth: boolean): MonthDayCell => {
     const inSemester = dateInRange(iso, bounds.start, bounds.end);
     const sessions = timetable.filter((s) => s.date === iso);
     const count = inSemester ? sessions.filter((s) => !s.isSuspended).reduce((sum, s) => sum + s.periods.length, 0) : 0;
-    totalPeriods += count;
 
     const holiday = inSemester ? overrides?.holidays.find((h) => dateInRange(iso, h.start, h.end)) : undefined;
     // A day the portal itself has suspended entirely reads the same as a holiday.
@@ -67,8 +60,9 @@ export function portalMonthData(
     const isSpecialSaturday = inSemester && (overrides?.specialSaturdays.some((s) => s.date === iso) ?? false);
 
     return {
-      day,
+      day: Number(iso.slice(8)),
       iso,
+      outsideMonth,
       count,
       inSemester,
       isHoliday: holiday !== undefined || suspended,
@@ -80,7 +74,18 @@ export function portalMonthData(
       attendance: dayAttendance(sessions),
       needsAnswer: needsAnswerDates.has(iso),
     };
-  });
+  };
 
-  return { year, month, blanks, dayCells, totalPeriods };
+  const isoOf = (offset: number) => new Date(Date.UTC(year, month, 1 + offset)).toISOString().slice(0, 10);
+
+  const leading = new Date(Date.UTC(year, month, 1)).getUTCDay();
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const trailing = (7 - ((leading + daysInMonth) % 7)) % 7;
+  const dayCells = Array.from({ length: daysInMonth }, (_, index) => cellFor(isoOf(index), false));
+  // The weeks run on: the first and last rows are filled with the neighbouring months' days.
+  const leadingCells = Array.from({ length: leading }, (_, index) => cellFor(isoOf(index - leading), true));
+  const trailingCells = Array.from({ length: trailing }, (_, index) => cellFor(isoOf(daysInMonth + index), true));
+  const totalPeriods = dayCells.reduce((sum, cell) => sum + cell.count, 0);
+
+  return { year, month, leadingCells, dayCells, trailingCells, totalPeriods };
 }

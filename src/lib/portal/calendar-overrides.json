@@ -1,6 +1,6 @@
 {
   "_readme": "Edit this file when the portal hasn't caught up yet, then push. Keyed by CampX semester number. `start` is the semester's first day: anything dated before it is ignored, so an entry can't leak into the next semester. Dates are YYYY-MM-DD. copiedWeekday: 1 = Monday ... 5 = Friday. The portal always wins once it publishes the same thing, so stale entries are harmless.",
-  "_source": "Semester starts and mid-term exam weeks for 2026-27 are from MGIT's published almanacs (mgit.ac.in/academic-calendar, dated 15.06.2026 for semesters 3-8 and 30.07.2026 for semesters 1-2). The almanacs list no holidays or working Saturdays: add those as they are announced.",
+  "_source": "Semester starts and mid-term exam weeks for 2026-27 are from MGIT's published almanacs (mgit.ac.in/academic-calendar, dated 15.06.2026 for semesters 3-8 and 30.07.2026 for semesters 1-2). The almanacs list no holidays or working Saturdays: add those as they are announced. Semester 4 has five mid-term exams, so its mid weeks end on the Friday.",
   "1": {
     "start": "2026-08-10",
     "holidays": [],
@@ -53,8 +53,8 @@
     "specialSaturdays": [],
     "ignoredSessions": [],
     "exams": [
-      { "name": "Mid 1", "start": "2027-01-25", "end": "2027-01-30", "periodsPerDay": 2 },
-      { "name": "Mid 2", "start": "2027-03-29", "end": "2027-04-03", "periodsPerDay": 2 }
+      { "name": "Mid 1", "start": "2027-01-25", "end": "2027-01-29", "periodsPerDay": 2 },
+      { "name": "Mid 2", "start": "2027-03-29", "end": "2027-04-02", "periodsPerDay": 2 }
     ]
   },
   "5": {

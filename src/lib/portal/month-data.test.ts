@@ -36,6 +36,27 @@ describe('portalMonthData', () => {
   });
 });
 
+describe('neighbouring months', () => {
+  // December 2026 starts on a Tuesday and ends on a Thursday.
+  const data = portalMonthData([s('2026-11-30', [1, 2])], null, { start: '2026-11-30', end: '2027-01-29' }, 2026, 11, '2026-12-04');
+
+  it('fills the first and last weeks with the days either side', () => {
+    expect(data.leadingCells.map((c) => c.iso)).toEqual(['2026-11-29', '2026-11-30']);
+    expect(data.trailingCells.map((c) => c.iso)).toEqual(['2027-01-01', '2027-01-02']);
+    expect((data.leadingCells.length + data.dayCells.length + data.trailingCells.length) % 7).toBe(0);
+  });
+  it('shows those days with their own classes, but leaves them out of the month total', () => {
+    expect(data.leadingCells[1]).toMatchObject({ day: 30, outsideMonth: true, count: 2 });
+    expect(data.dayCells.every((c) => !c.outsideMonth)).toBe(true);
+    expect(data.totalPeriods).toBe(0);
+  });
+  it('adds nothing when the month already fills whole weeks', () => {
+    // February 2026 starts on a Sunday and has exactly four weeks.
+    const feb = portalMonthData([], null, { start: '2026-02-01', end: '2026-02-28' }, 2026, 1, '2026-02-01');
+    expect([feb.leadingCells.length, feb.trailingCells.length]).toEqual([0, 0]);
+  });
+});
+
 describe('day attendance colour', () => {
   const marked = (date: string, attended: boolean | null, suspended = false): PortalTimetableSession => ({ ...s2(date), attended, isSuspended: suspended });
   const s2 = (date: string) => ({

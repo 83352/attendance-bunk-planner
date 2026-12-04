@@ -51,11 +51,11 @@ type MonthGridProps = {
  * exams, and working Saturdays. Tapping a day shows its real classes.
  */
 export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, expandedDay, onDayClick, answerableKeys, onAnswer }: MonthGridProps) {
-  const { year, month, blanks, dayCells } = data;
+  const { year, month, leadingCells, dayCells, trailingCells } = data;
 
-  const rows: (typeof dayCells[number] | null)[][] = [];
-  const paddedCells: (typeof dayCells[number] | null)[] = [...Array.from({ length: blanks }, () => null), ...dayCells];
-  for (let i = 0; i < paddedCells.length; i += 7) rows.push(paddedCells.slice(i, i + 7));
+  const cells = [...leadingCells, ...dayCells, ...trailingCells];
+  const rows: (typeof cells)[] = [];
+  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
 
   return (
     <div className="rounded-[var(--ui-radius-sm)] border border-edge bg-surface p-3 phone:p-4">
@@ -65,23 +65,19 @@ export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, 
       </div>
       <div className="mt-1 grid gap-1">
       {rows.map((row, rowIndex) => {
-        const expandedCell = row.find((cell) => cell && cell.iso === expandedDay);
+        const expandedCell = row.find((cell) => cell.iso === expandedDay);
         return (
           <div key={rowIndex}>
             <div className="grid grid-cols-7 gap-1">
-              {row.map((cell, colIndex) =>
-                cell ? (
-                  <DayCell
-                    key={cell.day}
-                    cell={cell}
-                    isExpanded={cell.iso === expandedDay}
-                    isTappable={!!onDayClick && dayHasDetails(cell, sessionsByDate?.get(cell.iso)?.length ?? 0)}
-                    onDayClick={onDayClick}
-                  />
-                ) : (
-                  <span key={`b${rowIndex}-${colIndex}`} />
-                ),
-              )}
+              {row.map((cell) => (
+                <DayCell
+                  key={cell.iso}
+                  cell={cell}
+                  isExpanded={cell.iso === expandedDay}
+                  isTappable={!!onDayClick && dayHasDetails(cell, sessionsByDate?.get(cell.iso)?.length ?? 0)}
+                  onDayClick={onDayClick}
+                />
+              ))}
             </div>
             {expandedCell && <DayExpansion cell={expandedCell} sessions={sessionsByDate?.get(expandedCell.iso) ?? []} todayIso={todayIso} answerableKeys={answerableKeys} onAnswer={onAnswer} />}
           </div>
@@ -100,10 +96,11 @@ type DayCellProps = {
 };
 
 function DayCell({ cell, isExpanded, isTappable, onDayClick }: DayCellProps) {
-  const { day, iso, count, inSemester, isHoliday, isExam, isSpecialSaturday, isToday, holidayName, examName, attendance, needsAnswer } = cell;
+  const { day, iso, outsideMonth, count, inSemester, isHoliday, isExam, isSpecialSaturday, isToday, holidayName, examName, attendance, needsAnswer } = cell;
 
   let className = 'relative flex h-[44px] flex-col items-center justify-center rounded-[var(--ui-radius-sm)] border-[length:var(--ui-border-sm)] text-[12px] transition-[transform,border-color,box-shadow] duration-150';
-  if (!inSemester || (count === 0 && !isHoliday && !isExam && !isSpecialSaturday)) className += ' border-transparent bg-transparent text-muted opacity-40';
+  const empty = !inSemester || (count === 0 && !isHoliday && !isExam && !isSpecialSaturday);
+  if (empty) className += ' border-transparent bg-transparent text-muted opacity-40';
   else if (isHoliday) className += ' bg-holiday-bg border-edge text-holiday-ink';
   else if (isExam) className += ' bg-exam-bg border-edge text-exam-ink';
   else if (isSpecialSaturday) className += ' bg-special-bg border-edge text-special-ink';
@@ -112,6 +109,8 @@ function DayCell({ cell, isExpanded, isTappable, onDayClick }: DayCellProps) {
   if (isToday) className += ' !border-today font-extrabold';
   if (isTappable) className += ' cursor-pointer hover:-translate-y-px';
   if (isExpanded) className += ' !border-orange ring-2 ring-orange/30';
+  // Another month's day: shown faded, so the weeks read on without competing with this month.
+  if (outsideMonth && !empty && !isExpanded) className += ' opacity-45';
 
   const detailKind: 'holiday' | 'exam' | 'special' | null = isHoliday ? 'holiday' : isExam ? 'exam' : isSpecialSaturday ? 'special' : null;
   const srDetail = [
