@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { PortalSyncResult, PortalTimetableSession } from './campx-client';
 import { loadCalendarOverrides, withinSemester } from './calendar-overrides';
 import { semesterBounds } from './month-data';
-import { findUngradedPastSessions } from './to-calculation-input';
+import { calculateAttendance } from '@/domain/attendance/engine';
+import { buildCalculationInput, findUngradedPastSessions } from './to-calculation-input';
 
 const session = (date: string): PortalTimetableSession => ({
   date, day: 'X', fromTime: '09:00:00', toTime: '10:00:00', periods: [1], subjectName: 'Maths', subjectCode: 'M',
@@ -53,7 +54,15 @@ describe('semester 4 with the real calendar file', () => {
     expect(findUngradedPastSessions(data, new Date('2026-12-08T06:00:00Z'), overrides)).toEqual([]);
   });
 
-  it('starts the calendar at the semester start, not at semester 3’s exams', () => {
-    expect(semesterBounds(data.timetable, overrides)).toEqual({ start: '2026-11-30', end: '2026-12-07' });
+  it('runs the calendar from the semester start, not semester 3’s exams, to the last mid-term', () => {
+    expect(semesterBounds(data.timetable, overrides)).toEqual({ start: '2026-11-30', end: '2027-04-03' });
+  });
+
+  it('uses the almanac’s mid-term weeks as compulsory exam periods', () => {
+    const now = new Date('2026-12-08T06:00:00Z');
+    const result = calculateAttendance(buildCalculationInput(data, 75, { attended: 0, bunked: 0 }, now, overrides));
+    // Mid 1 (25–30 Jan) and Mid 2 (29 Mar – 3 Apr): six days each, two periods a day.
+    expect(result.examPeriodsRemaining).toBe(24);
+    expect(result.maximumBunks).toBe(0); // no regular classes on the portal yet, so nothing to bunk
   });
 });
