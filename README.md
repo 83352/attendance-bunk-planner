@@ -43,7 +43,7 @@ Locally, put them in `.env.local`. Never commit it. On Vercel, environment chang
 
 ## Maintenance switch
 
-`src/lib/maintenance.ts` turns the whole site off: every page shows "dontbunk will be back soon" and sign-in is refused on the server. It is **on** right now. To reopen the site, set `ON_BY_DEFAULT` to `false` and push. `MAINTENANCE_MODE` overrides it per deployment, as above.
+`src/lib/maintenance.ts` turns the whole site off: every page shows "dontbunk will be back soon" and sign-in is refused on the server. It is off right now. To close the site, set `ON_BY_DEFAULT` to `true` and push. `MAINTENANCE_MODE` overrides it per deployment, as above.
 
 Separately, the site switches itself off for a student whose portal responses no longer match what dontbunk expects (`src/lib/portal/contract.ts`), so a changed portal shows a maintenance notice instead of a wrong number. The server logs which endpoint and field failed, never any student data.
 
