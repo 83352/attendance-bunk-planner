@@ -3,7 +3,7 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { cookies } from 'next/headers';
 import { loadCalendarOverrides } from '@/lib/portal/calendar-overrides';
 import { PortalContractError } from '@/lib/portal/contract';
-import { PortalSessionExpiredError, PortalSlowError, type CallTiming, type PortalSession } from '@/lib/portal/campx-client';
+import { PortalSessionExpiredError, PortalSlowError, sessionAge, type CallTiming, type PortalSession } from '@/lib/portal/campx-client';
 import { cachedPortalData, forgetSession } from '@/lib/portal/portal-cache';
 import type { PortalSyncState } from './actions';
 
@@ -57,7 +57,12 @@ export function decryptSession(raw: string, key: Buffer): PortalSession | null {
     const json = inflateRawSync(Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()])).toString('utf8');
     const parsed = JSON.parse(json) as Partial<PortalSession>;
     if (typeof parsed.cookie !== 'string' || (parsed.bearer !== null && typeof parsed.bearer !== 'string')) return null;
-    return { cookie: parsed.cookie, bearer: parsed.bearer ?? null, ...(typeof parsed.rollNumber === 'string' ? { rollNumber: parsed.rollNumber } : {}) };
+    return {
+      cookie: parsed.cookie,
+      bearer: parsed.bearer ?? null,
+      ...(typeof parsed.rollNumber === 'string' ? { rollNumber: parsed.rollNumber } : {}),
+      ...(typeof parsed.signedInAt === 'number' ? { signedInAt: parsed.signedInAt } : {}),
+    };
   } catch {
     return null;
   }
@@ -132,6 +137,7 @@ export async function loadSyncState(session: PortalSession, log: CallTiming[] = 
     }
     if (error instanceof PortalSlowError) return { status: 'error', message: 'CampX is taking too long to answer right now. Try again in a minute.', timings: log };
     if (error instanceof PortalSessionExpiredError) {
+      console.error(`[portal] CampX rejected the session ${sessionAge(session)}.`);
       forgetSession(session);
       return { status: 'error', message: 'Your session expired. Sign in again.', sessionExpired: true };
     }

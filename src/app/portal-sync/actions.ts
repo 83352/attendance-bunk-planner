@@ -6,7 +6,7 @@ import { SITE_UNDER_MAINTENANCE } from '@/lib/maintenance';
 import { PortalContractError } from '@/lib/portal/contract';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import { cachedSubjects, forgetSession } from '@/lib/portal/portal-cache';
-import { PortalSessionExpiredError, PortalSlowError, signIn, signOut, type CallTiming, type PortalSubjectAttendance, type PortalSyncResult } from '@/lib/portal/campx-client';
+import { PortalSessionExpiredError, PortalSlowError, sessionAge, signIn, signOut, type CallTiming, type PortalSubjectAttendance, type PortalSyncResult } from '@/lib/portal/campx-client';
 import { createRateLimiter } from './rate-limit';
 import { clearStoredSession, loadSyncState, readStoredSession, storeSession } from './session';
 
@@ -131,7 +131,7 @@ export async function fetchSubjects(semNo: number): Promise<SubjectsState> {
   } catch (error) {
     if (error instanceof PortalSlowError) return { status: 'slow' };
     if (error instanceof PortalSessionExpiredError) {
-      console.error('[portal] subjects: CampX rejected the session.');
+      console.error(`[portal] subjects: CampX rejected the session ${sessionAge(stored)}.`);
       forgetSession(stored);
       await clearStoredSession();
       return { status: 'expired', why: 'rejected' };

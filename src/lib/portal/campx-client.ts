@@ -87,7 +87,19 @@ export type PortalLoginFailure =
   | { ok: false; reason: 'network-error'; message: string };
 
 /** What the portal hands back at login — enough to make further requests as the student, but not their password. */
-export type PortalSession = { cookie: string; bearer: string | null; /** Who is signed in, kept with the session so it can be shown after a reload. */ rollNumber?: string };
+export type PortalSession = {
+  cookie: string;
+  bearer: string | null;
+  /** Who is signed in, kept with the session so it can be shown after a reload. */
+  rollNumber?: string;
+  /** When CampX issued the session (ms), so a rejection can be logged with the session's age. */
+  signedInAt?: number;
+};
+
+/** How long ago the session was issued, for logs: "after 4 min". */
+export function sessionAge(session: PortalSession, now = Date.now()): string {
+  return session.signedInAt ? `after ${Math.round((now - session.signedInAt) / 60_000)} min` : 'at an unknown age';
+}
 
 /** The portal no longer accepts this session (expired, or logged out elsewhere). */
 export class PortalSessionExpiredError extends Error {}
@@ -147,7 +159,13 @@ export async function signIn(rollNumber: string, password: string, log?: CallTim
   let body: unknown = null;
   try { body = await res.json(); } catch { /* no body */ }
 
-  const session: PortalSession = { cookie: cookiesFrom(res.headers), bearer: findToken(body) };
+  const session: PortalSession = { cookie: cookiesFrom(res.headers), bearer: findToken(body), signedInAt: Date.now() };
+  // Field names only, never values: shows whether CampX sends anything to renew or time a session with.
+  if (body && typeof body === 'object') {
+    const record = body as Record<string, unknown>;
+    const inner = record.session && typeof record.session === 'object' ? Object.keys(record.session as object) : [];
+    console.log(`[campx] login response fields: ${Object.keys(record).join(', ')}; session fields: ${inner.join(', ') || 'none'}; cookies: ${(res.headers.getSetCookie?.() ?? []).map((c) => c.split('=')[0]).join(', ') || 'none'}`);
+  }
 
   if (body && typeof body === 'object' && (body as Record<string, unknown>).isMfaRequired) {
     // The portal still hands back a session here, but a second step (OTP
