@@ -100,7 +100,8 @@ function DayCell({ cell, isExpanded, isTappable, onDayClick }: DayCellProps) {
 
   let className = 'relative flex h-[44px] flex-col items-center justify-center rounded-[var(--ui-radius-sm)] border-[length:var(--ui-border-sm)] text-[12px] transition-[transform,border-color,box-shadow] duration-150';
   const empty = !inSemester || (count === 0 && !isHoliday && !isExam && !isSpecialSaturday);
-  if (empty) className += ' border-transparent bg-transparent text-muted opacity-40';
+  // A day of this month with no college reads plainly, like a calendar app's weekend: no box, grey number.
+  if (empty) className += ' border-transparent bg-transparent text-muted';
   else if (isHoliday) className += ' bg-holiday-bg border-edge text-holiday-ink';
   else if (isExam) className += ' bg-exam-bg border-edge text-exam-ink';
   else if (isSpecialSaturday) className += ' bg-special-bg border-edge text-special-ink';
@@ -109,8 +110,8 @@ function DayCell({ cell, isExpanded, isTappable, onDayClick }: DayCellProps) {
   if (isToday) className += ' !border-today font-extrabold';
   if (isTappable) className += ' cursor-pointer hover:-translate-y-px';
   if (isExpanded) className += ' !border-orange ring-2 ring-orange/30';
-  // Another month's day: shown faded, so the weeks read on without competing with this month.
-  if (outsideMonth && !empty && !isExpanded) className += ' opacity-45';
+  // Another month's day is much fainter still, so the weeks read on without competing with this month.
+  if (outsideMonth && !isExpanded) className += empty ? ' opacity-30' : ' opacity-40';
 
   const detailKind: 'holiday' | 'exam' | 'special' | null = isHoliday ? 'holiday' : isExam ? 'exam' : isSpecialSaturday ? 'special' : null;
   const srDetail = [
