@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PortalSyncResult, PortalTimetableSession } from './campx-client';
 import { loadCalendarOverrides, withinSemester } from './calendar-overrides';
+import calendarFile from './calendar-overrides.json';
 import { semesterBounds } from './month-data';
 import { calculateAttendance } from '@/domain/attendance/engine';
 import { buildCalculationInput, findUngradedPastSessions } from './to-calculation-input';
@@ -38,6 +39,28 @@ describe('loadCalendarOverrides', () => {
     const entry = { holidays: [{ name: 'H', start: '2020-01-01', end: '2020-01-01' }], specialSaturdays: [], exams: [] };
     expect(withinSemester(entry)).toBe(entry);
   });
+});
+
+describe('the calendar file against the regulations', () => {
+  // MR-25 and MR-22 Table 2: 8 weeks of classes, a mid-term week, 8 more weeks, another mid-term week.
+  // Weeks run Monday to Saturday, so 8 weeks of classes end on the Saturday 54 days after a Monday.
+  const days = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+  const weekday = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
+  const file = calendarFile as unknown as Record<string, { start?: string; exams: { name: string; start: string; end: string }[] }>;
+
+  for (const sem of ['1', '2', '3', '4', '5', '6', '7', '8']) {
+    it(`semester ${sem} follows the 8 + 1 + 8 + 1 week structure`, () => {
+      const { start, exams } = file[sem];
+      const mid1 = exams.find((e) => e.name === 'Mid 1')!;
+      const mid2 = exams.find((e) => e.name === 'Mid 2')!;
+      expect(weekday(start!)).toBe(1);
+      for (const mid of [mid1, mid2]) {
+        expect([weekday(mid.start), days(mid.start, mid.end)]).toEqual([1, 5]); // Monday to Saturday
+      }
+      expect(days(start!, mid1.start)).toBe(8 * 7);
+      expect(days(mid1.end, mid2.start)).toBe(8 * 7 + 2);
+    });
+  }
 });
 
 describe('semester 4 with the real calendar file', () => {
