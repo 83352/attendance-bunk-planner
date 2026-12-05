@@ -7,6 +7,7 @@ import { PortalContractError } from '@/lib/portal/contract';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import { cachedSubjects, forgetSession } from '@/lib/portal/portal-cache';
 import { PortalRefusedError, PortalSessionExpiredError, PortalSlowError, sessionAge, signIn, signOut, type CallTiming, type PortalSubjectAttendance, type PortalSyncResult } from '@/lib/portal/campx-client';
+import { describeError, recordPortalEvent } from '@/lib/portal/event-log';
 import { createRateLimiter } from './rate-limit';
 import { clearStoredSession, loadSyncState, readStoredSession, storeSession } from './session';
 
@@ -50,6 +51,7 @@ export async function syncFromPortal(_: PortalSyncState, formData: FormData): Pr
     const stored = await readStoredSession();
     if (stored) {
       console.log(`[portal] signed out: student tapped Log out ${sessionAge(stored)}.`);
+      after(() => recordPortalEvent({ kind: 'logout', session: stored }));
       forgetSession(stored);
       await signOut(stored);
     }
@@ -67,7 +69,10 @@ export async function syncFromPortal(_: PortalSyncState, formData: FormData): Pr
 
   const address = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   const wait = Math.max(byRollNumber.retryAfter(rollNumber), byAddress.retryAfter(address));
-  if (wait > 0) return { status: 'error', message: waitMessage(wait) };
+  if (wait > 0) {
+    after(() => recordPortalEvent({ kind: 'login_failed', detail: 'too-many-attempts (dontbunk)' }));
+    return { status: 'error', message: waitMessage(wait) };
+  }
 
   const log: CallTiming[] = [];
   let login: Awaited<ReturnType<typeof signIn>>;
@@ -76,11 +81,15 @@ export async function syncFromPortal(_: PortalSyncState, formData: FormData): Pr
   } catch (error) {
     if (error instanceof PortalContractError) {
       console.error(`[portal] contract check failed: ${error.message}`);
+      after(() => recordPortalEvent({ kind: 'contract', detail: `login: ${error.message}` }));
       return { status: 'maintenance' };
     }
     throw error;
   }
   if (!login.ok) {
+    // The reason only (e.g. "wrong-password"), never the roll number.
+    const reason = login.reason;
+    after(() => recordPortalEvent({ kind: 'login_failed', detail: reason }));
     switch (login.reason) {
       case 'wrong-password':
         byRollNumber.fail(rollNumber);
@@ -125,14 +134,19 @@ export async function fetchSubjects(semNo: number): Promise<SubjectsState> {
   const stored = await readStoredSession();
   if (!stored) {
     console.error('[portal] signed out: no readable sign-in cookie for subjects (SESSION_SECRET unset or changed, or the browser did not send it).');
+    after(() => recordPortalEvent({ kind: 'no_cookie' }));
     return { status: 'expired', why: 'no-cookie' };
   }
   try {
     return { status: 'ready', subjects: await cachedSubjects(stored, semNo) };
   } catch (error) {
-    if (error instanceof PortalSlowError) return { status: 'slow' };
+    if (error instanceof PortalSlowError) {
+      after(() => recordPortalEvent({ kind: 'slow', detail: error.message, session: stored }));
+      return { status: 'slow' };
+    }
     if (error instanceof PortalSessionExpiredError) {
       console.error(`[portal] signed out: CampX returned 401 for ${error.endpoint} ${sessionAge(stored)}.`);
+      after(() => recordPortalEvent({ kind: 'expired', status: 401, endpoint: error.endpoint, session: stored }));
       forgetSession(stored);
       await clearStoredSession();
       return { status: 'expired', why: 'rejected' };
@@ -140,12 +154,16 @@ export async function fetchSubjects(semNo: number): Promise<SubjectsState> {
     if (error instanceof PortalRefusedError) {
       // Not a sign-out: the session may be fine, so the stored sign-in stays.
       console.error(`[portal] kept sign-in: CampX returned 403 for ${error.endpoint} ${sessionAge(stored)}.`);
+      after(() => recordPortalEvent({ kind: 'refused', status: 403, endpoint: error.endpoint, session: stored }));
       return { status: 'error' };
     }
     if (error instanceof PortalContractError) {
       console.error(`[portal] contract check failed: ${error.message}`);
+      after(() => recordPortalEvent({ kind: 'contract', detail: error.message, session: stored }));
       return { status: 'maintenance' };
     }
+    console.error(`[portal] subjects failed: ${describeError(error)}`);
+    after(() => recordPortalEvent({ kind: 'portal_error', detail: `subjects: ${describeError(error)}`, session: stored }));
     return { status: 'error' };
   }
 }

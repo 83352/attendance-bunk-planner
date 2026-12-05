@@ -5,6 +5,8 @@ import { loadCalendarOverrides } from '@/lib/portal/calendar-overrides';
 import { PortalContractError } from '@/lib/portal/contract';
 import { PortalRefusedError, PortalSessionExpiredError, PortalSlowError, sessionAge, type CallTiming, type PortalSession } from '@/lib/portal/campx-client';
 import { cachedPortalData, forgetSession } from '@/lib/portal/portal-cache';
+import { describeError, recordPortalEvent } from '@/lib/portal/event-log';
+import { after } from 'next/server';
 import type { PortalSyncState } from './actions';
 
 /**
@@ -133,19 +135,27 @@ export async function loadSyncState(session: PortalSession, log: CallTiming[] = 
     if (error instanceof PortalContractError) {
       // Names the endpoint and field only, never any of the student's data.
       console.error(`[portal] contract check failed: ${error.message}`);
+      after(() => recordPortalEvent({ kind: 'contract', detail: error.message, session }));
       return { status: 'maintenance' };
     }
-    if (error instanceof PortalSlowError) return { status: 'error', message: 'CampX is taking too long to answer right now. Try again in a minute.', timings: log };
+    if (error instanceof PortalSlowError) {
+      after(() => recordPortalEvent({ kind: 'slow', detail: error.message, session }));
+      return { status: 'error', message: 'CampX is taking too long to answer right now. Try again in a minute.', timings: log };
+    }
     if (error instanceof PortalSessionExpiredError) {
       console.error(`[portal] signed out: CampX returned 401 for ${error.endpoint} ${sessionAge(session)}.`);
+      after(() => recordPortalEvent({ kind: 'expired', status: 401, endpoint: error.endpoint, session }));
       forgetSession(session);
       return { status: 'error', message: 'Your session expired. Sign in again.', sessionExpired: true };
     }
     if (error instanceof PortalRefusedError) {
       // Not a sign-out: the session may be fine, so it's kept and a retry can use it.
       console.error(`[portal] kept sign-in: CampX returned 403 for ${error.endpoint} ${sessionAge(session)}.`);
+      after(() => recordPortalEvent({ kind: 'refused', status: 403, endpoint: error.endpoint, session }));
       return { status: 'error', message: 'CampX refused to share your attendance just now. Try again in a minute.', timings: log };
     }
+    console.error(`[portal] load failed: ${describeError(error)}`);
+    after(() => recordPortalEvent({ kind: 'portal_error', detail: describeError(error), session }));
     return { status: 'error', message: "Couldn't reach the portal. Try again in a moment.", timings: log };
   }
 }
