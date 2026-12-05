@@ -3,7 +3,7 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { cookies } from 'next/headers';
 import { loadCalendarOverrides } from '@/lib/portal/calendar-overrides';
 import { PortalContractError } from '@/lib/portal/contract';
-import { PortalSessionExpiredError, PortalSlowError, sessionAge, type CallTiming, type PortalSession } from '@/lib/portal/campx-client';
+import { PortalRefusedError, PortalSessionExpiredError, PortalSlowError, sessionAge, type CallTiming, type PortalSession } from '@/lib/portal/campx-client';
 import { cachedPortalData, forgetSession } from '@/lib/portal/portal-cache';
 import type { PortalSyncState } from './actions';
 
@@ -137,9 +137,14 @@ export async function loadSyncState(session: PortalSession, log: CallTiming[] = 
     }
     if (error instanceof PortalSlowError) return { status: 'error', message: 'CampX is taking too long to answer right now. Try again in a minute.', timings: log };
     if (error instanceof PortalSessionExpiredError) {
-      console.error(`[portal] CampX rejected the session ${sessionAge(session)}.`);
+      console.error(`[portal] signed out: CampX returned 401 for ${error.endpoint} ${sessionAge(session)}.`);
       forgetSession(session);
       return { status: 'error', message: 'Your session expired. Sign in again.', sessionExpired: true };
+    }
+    if (error instanceof PortalRefusedError) {
+      // Not a sign-out: the session may be fine, so it's kept and a retry can use it.
+      console.error(`[portal] kept sign-in: CampX returned 403 for ${error.endpoint} ${sessionAge(session)}.`);
+      return { status: 'error', message: 'CampX refused to share your attendance just now. Try again in a minute.', timings: log };
     }
     return { status: 'error', message: "Couldn't reach the portal. Try again in a moment.", timings: log };
   }

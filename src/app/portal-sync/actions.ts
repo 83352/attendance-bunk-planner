@@ -6,7 +6,7 @@ import { SITE_UNDER_MAINTENANCE } from '@/lib/maintenance';
 import { PortalContractError } from '@/lib/portal/contract';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import { cachedSubjects, forgetSession } from '@/lib/portal/portal-cache';
-import { PortalSessionExpiredError, PortalSlowError, sessionAge, signIn, signOut, type CallTiming, type PortalSubjectAttendance, type PortalSyncResult } from '@/lib/portal/campx-client';
+import { PortalRefusedError, PortalSessionExpiredError, PortalSlowError, sessionAge, signIn, signOut, type CallTiming, type PortalSubjectAttendance, type PortalSyncResult } from '@/lib/portal/campx-client';
 import { createRateLimiter } from './rate-limit';
 import { clearStoredSession, loadSyncState, readStoredSession, storeSession } from './session';
 
@@ -49,6 +49,7 @@ export async function syncFromPortal(_: PortalSyncState, formData: FormData): Pr
   if (intent === 'logout') {
     const stored = await readStoredSession();
     if (stored) {
+      console.log(`[portal] signed out: student tapped Log out ${sessionAge(stored)}.`);
       forgetSession(stored);
       await signOut(stored);
     }
@@ -123,7 +124,7 @@ export async function fetchSubjects(semNo: number): Promise<SubjectsState> {
   if (SITE_UNDER_MAINTENANCE) return { status: 'maintenance' };
   const stored = await readStoredSession();
   if (!stored) {
-    console.error('[portal] subjects: no readable sign-in cookie (SESSION_SECRET unset or changed, or the browser did not send it).');
+    console.error('[portal] signed out: no readable sign-in cookie for subjects (SESSION_SECRET unset or changed, or the browser did not send it).');
     return { status: 'expired', why: 'no-cookie' };
   }
   try {
@@ -131,10 +132,15 @@ export async function fetchSubjects(semNo: number): Promise<SubjectsState> {
   } catch (error) {
     if (error instanceof PortalSlowError) return { status: 'slow' };
     if (error instanceof PortalSessionExpiredError) {
-      console.error(`[portal] subjects: CampX rejected the session ${sessionAge(stored)}.`);
+      console.error(`[portal] signed out: CampX returned 401 for ${error.endpoint} ${sessionAge(stored)}.`);
       forgetSession(stored);
       await clearStoredSession();
       return { status: 'expired', why: 'rejected' };
+    }
+    if (error instanceof PortalRefusedError) {
+      // Not a sign-out: the session may be fine, so the stored sign-in stays.
+      console.error(`[portal] kept sign-in: CampX returned 403 for ${error.endpoint} ${sessionAge(stored)}.`);
+      return { status: 'error' };
     }
     if (error instanceof PortalContractError) {
       console.error(`[portal] contract check failed: ${error.message}`);

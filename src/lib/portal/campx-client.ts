@@ -101,8 +101,22 @@ export function sessionAge(session: PortalSession, now = Date.now()): string {
   return session.signedInAt ? `after ${Math.round((now - session.signedInAt) / 60_000)} min` : 'at an unknown age';
 }
 
-/** The portal no longer accepts this session (expired, or logged out elsewhere). */
-export class PortalSessionExpiredError extends Error {}
+/** CampX answered 401: it no longer accepts this session (expired, or logged out elsewhere). `endpoint` names the call, e.g. "GET /student-api/classroom-timetables". */
+export class PortalSessionExpiredError extends Error {
+  constructor(readonly endpoint: string) {
+    super(`CampX returned 401 for ${endpoint}.`);
+  }
+}
+
+/**
+ * CampX answered 403: it refused this one request. That says nothing about the
+ * session as a whole, so the student is not signed out for it.
+ */
+export class PortalRefusedError extends Error {
+  constructor(readonly endpoint: string) {
+    super(`CampX returned 403 for ${endpoint}.`);
+  }
+}
 
 function cookiesFrom(headers: Headers): string {
   const raw = typeof headers.getSetCookie === 'function' ? headers.getSetCookie() : [];
@@ -193,8 +207,10 @@ export async function signOut(session: PortalSession): Promise<void> {
  * gone (404/405/410) or a body that isn't JSON counts as the same thing.
  */
 async function getJson<T>(session: PortalSession, path: string, check: (body: unknown) => T, log?: CallTiming[], timeoutMs?: number): Promise<T> {
-  const res = await timedFetch(`GET ${path.split('?')[0]}`, `${API_BASE}${path}`, { headers: authHeaders(session) }, log, timeoutMs);
-  if (res.status === 401 || res.status === 403) throw new PortalSessionExpiredError(`Portal rejected the session for ${path}.`);
+  const endpoint = `GET ${path.split('?')[0]}`;
+  const res = await timedFetch(endpoint, `${API_BASE}${path}`, { headers: authHeaders(session) }, log, timeoutMs);
+  if (res.status === 401) throw new PortalSessionExpiredError(endpoint);
+  if (res.status === 403) throw new PortalRefusedError(endpoint);
   if (res.status === 404 || res.status === 405 || res.status === 410) throw new PortalContractError(`${path.split('?')[0]} no longer exists (status ${res.status})`);
   if (!res.ok) throw new Error(`Portal request to ${path} failed with status ${res.status}.`);
   let body: unknown;
@@ -345,7 +361,8 @@ export async function loadCurrentSemester(session: PortalSession, log: CallTimin
 
 /**
  * Fetches what the result needs, using an already-signed-in session (throws
- * `PortalSessionExpiredError` if the portal rejects it, `PortalSlowError` if it
+ * `PortalSessionExpiredError` if the portal rejects it with a 401,
+ * `PortalRefusedError` for a 403 on one call, `PortalSlowError` if it
  * doesn't answer in time). Pass `semNo` when it's already known to skip the
  * lookup (see portal-cache.ts). The heavy per-subject summary and the day-by-day
  * attendance are deliberately not fetched here: they were by far the slowest

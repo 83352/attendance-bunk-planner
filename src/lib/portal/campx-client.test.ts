@@ -1,5 +1,26 @@
-import { describe, expect, it } from 'vitest';
-import { resolveOwnSessions, type RawClassroomTimetableRow } from './campx-client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadSubjects, PortalRefusedError, PortalSessionExpiredError, resolveOwnSessions, type RawClassroomTimetableRow } from './campx-client';
+
+describe('portal rejections', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const answer = (status: number) => vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status })));
+  const session = { cookie: 'campx_session_key=x', bearer: null };
+
+  it('treats a 401 as an expired session, naming the endpoint without its query', async () => {
+    answer(401);
+    const error = await loadSubjects(session, 4).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(PortalSessionExpiredError);
+    expect((error as PortalSessionExpiredError).endpoint).toBe('GET /student-api/student-attendance/my-all-semester-attendance');
+  });
+
+  it('treats a 403 as one refused request, not an expired session', async () => {
+    answer(403);
+    const error = await loadSubjects(session, 4).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(PortalRefusedError);
+    expect(error).not.toBeInstanceOf(PortalSessionExpiredError);
+    expect((error as PortalRefusedError).endpoint).toBe('GET /student-api/student-attendance/my-all-semester-attendance');
+  });
+});
 
 let nextSubject = 0;
 const row = (partial: Partial<RawClassroomTimetableRow> & { batch?: string; graded?: 'present' | 'absent' }): RawClassroomTimetableRow => {
