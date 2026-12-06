@@ -96,9 +96,39 @@ export type PortalSession = {
   signedInAt?: number;
 };
 
+/**
+ * The issue and expiry times (ms) written inside the portal's token, when the
+ * token is a JWT (the bearer, or a cookie value). Only these two numbers are
+ * read: nothing else in the token is looked at, kept or logged.
+ */
+export function tokenTimes(session: PortalSession): { issuedAt?: number; expiresAt?: number } {
+  const candidates = [session.bearer, ...session.cookie.split(';').map((pair) => pair.slice(pair.indexOf('=') + 1).trim())];
+  for (const token of candidates) {
+    const parts = token?.split('.');
+    if (parts?.length !== 3) continue;
+    try {
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as Record<string, unknown>;
+      const iat = typeof payload.iat === 'number' ? payload.iat * 1000 : undefined;
+      const exp = typeof payload.exp === 'number' ? payload.exp * 1000 : undefined;
+      if (iat !== undefined || exp !== undefined) return { issuedAt: iat, expiresAt: exp };
+    } catch { /* not a JWT */ }
+  }
+  return {};
+}
+
+/**
+ * When the session was issued (ms). Sign-ins since Dec 4 2026 carry their own
+ * `signedInAt`; a cookie stored before then has none, so fall back to the
+ * token's own issue time if it has one.
+ */
+export function issuedAt(session: PortalSession): number | undefined {
+  return session.signedInAt ?? tokenTimes(session).issuedAt;
+}
+
 /** How long ago the session was issued, for logs: "after 4 min". */
 export function sessionAge(session: PortalSession, now = Date.now()): string {
-  return session.signedInAt ? `after ${Math.round((now - session.signedInAt) / 60_000)} min` : 'at an unknown age';
+  const at = issuedAt(session);
+  return at ? `after ${Math.round((now - at) / 60_000)} min` : 'at an unknown age (stored before sign-in times were kept)';
 }
 
 /** CampX answered 401: it no longer accepts this session (expired, or logged out elsewhere). `endpoint` names the call, e.g. "GET /student-api/classroom-timetables". */

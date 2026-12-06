@@ -1,4 +1,4 @@
-import type { PortalSession } from './campx-client';
+import { tokenTimes, type PortalSession } from './campx-client';
 
 /**
  * Records why a student was signed out (or kept signed in after a 403) in the
@@ -30,11 +30,35 @@ function source(): string {
   return sha ? `${env}:${sha}` : env;
 }
 
+/**
+ * Where the session age came from, and the token's expiry if it has one, so a
+ * row says why `age_min` is empty and whether CampX ended the session before
+ * or after its token ran out (expired on time, or ended early by something
+ * like a sign-in elsewhere).
+ */
+function sessionNotes(session: PortalSession, now: number): { issuedAt?: number; notes: string[] } {
+  const token = tokenTimes(session);
+  const notes: string[] = [];
+  let at = session.signedInAt;
+  if (at === undefined && token.issuedAt !== undefined) {
+    at = token.issuedAt;
+    notes.push('age from token');
+  }
+  if (at === undefined) notes.push('no sign-in time: cookie stored before sign-in times were kept');
+  if (token.expiresAt !== undefined) {
+    const minutes = Math.round((token.expiresAt - now) / 60_000);
+    notes.push(minutes >= 0 ? `token expires in ${minutes} min` : `token expired ${-minutes} min ago`);
+  }
+  return { issuedAt: at, notes };
+}
+
 export async function recordPortalEvent(event: PortalEvent, now = Date.now()): Promise<void> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return;
-  const signedInAt = event.session?.signedInAt;
+  const notes: { issuedAt?: number; notes: string[] } = event.session ? sessionNotes(event.session, now) : { notes: [] };
+  const ageFrom = notes.issuedAt;
+  const detail = [event.detail, ...notes.notes].filter(Boolean).join(' · ');
   try {
     const res = await fetch(`${url}/rest/v1/rpc/log_portal_event`, {
       method: 'POST',
@@ -43,9 +67,9 @@ export async function recordPortalEvent(event: PortalEvent, now = Date.now()): P
         p_kind: event.kind,
         p_status: event.status ?? null,
         p_endpoint: event.endpoint ?? null,
-        p_age_min: signedInAt ? Math.max(0, Math.round((now - signedInAt) / 60_000)) : null,
+        p_age_min: ageFrom ? Math.max(0, Math.round((now - ageFrom) / 60_000)) : null,
         p_source: source(),
-        p_detail: event.detail?.slice(0, 300) ?? null,
+        p_detail: detail ? detail.slice(0, 300) : null,
       }),
       signal: AbortSignal.timeout(3_000),
     });

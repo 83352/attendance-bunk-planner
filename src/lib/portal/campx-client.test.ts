@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadSubjects, PortalRefusedError, PortalSessionExpiredError, resolveOwnSessions, type RawClassroomTimetableRow } from './campx-client';
+import { loadSubjects, PortalRefusedError, PortalSessionExpiredError, resolveOwnSessions, sessionAge, tokenTimes, type RawClassroomTimetableRow } from './campx-client';
 
 describe('portal rejections', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -80,5 +80,26 @@ describe('resolveOwnSessions', () => {
   it('keeps both labs of a different-subject slot it cannot resolve, rather than guess', () => {
     const result = resolveOwnSessions([row({ subjectId: 1 }), row({ subjectId: 2, subject: { name: 'Python Lab', subjectCode: 'PL' } })]);
     expect(result).toHaveLength(2);
+  });
+});
+
+describe('session age', () => {
+  const jwt = (payload: object) => `h.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
+  const now = Date.UTC(2026, 11, 5, 10, 0);
+
+  it('uses the stored sign-in time', () => {
+    expect(sessionAge({ cookie: '', bearer: null, signedInAt: now - 4 * 60_000 }, now)).toBe('after 4 min');
+  });
+
+  it("reads iat and exp from a JWT bearer or cookie, and nothing else", () => {
+    const token = jwt({ iat: 1_796_000_000, exp: 1_796_003_600, sub: 'someone' });
+    expect(tokenTimes({ cookie: '', bearer: token })).toEqual({ issuedAt: 1_796_000_000_000, expiresAt: 1_796_003_600_000 });
+    expect(tokenTimes({ cookie: `a=1; campx_session_key=${token}`, bearer: null })).toEqual({ issuedAt: 1_796_000_000_000, expiresAt: 1_796_003_600_000 });
+  });
+
+  it('falls back to the token, then says the age is unknown', () => {
+    expect(sessionAge({ cookie: '', bearer: jwt({ iat: (now - 60 * 60_000) / 1000 }) }, now)).toBe('after 60 min');
+    expect(tokenTimes({ cookie: 'campx_session_key=opaque', bearer: 'not.a-jwt' })).toEqual({});
+    expect(sessionAge({ cookie: 'campx_session_key=opaque', bearer: null }, now)).toMatch(/^at an unknown age/);
   });
 });
