@@ -13,8 +13,8 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: 'Signing in and your password',
     body: [
-      'You sign in once with your roll number and CampX password. The password is sent over HTTPS through dontbunk’s server to CampX, only to get a sign-in token. It is never stored or logged.',
-      'To keep you signed in, dontbunk keeps the portal’s sign-in token in a cookie on this device only. Every time you open the page it fetches fresh data. Log out revokes that token at the portal and removes the cookie and your saved answers from this device.',
+      'You sign in once with your roll number and CampX password. The password is sent over HTTPS through dontbunk’s server to CampX, only to get a sign-in token. It is never logged or saved in a database.',
+      'To keep you signed in, dontbunk keeps the portal’s sign-in token in a cookie on this device only. Every time you open the page it fetches fresh data. CampX ends each sign-in after about a day, so with Keep me signed in ticked (the default) your roll number and password are also kept on this device, encrypted, and dontbunk signs you back in. Untick it on a shared computer. Log out revokes that token at the portal and removes the cookies, your saved password and your saved answers from this device.',
       'Accounts with two-step verification (MFA) turned on aren’t supported yet.',
     ],
   },
