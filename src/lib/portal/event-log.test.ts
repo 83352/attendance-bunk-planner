@@ -23,7 +23,7 @@ describe('recordPortalEvent', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://example.supabase.co/rest/v1/rpc/log_portal_event');
     const body = JSON.parse(init.body as string);
-    expect(body).toEqual({ p_kind: 'expired', p_status: 401, p_endpoint: 'GET /student-api/classroom-timetables', p_age_min: 7, p_source: 'local', p_detail: null });
+    expect(body).toEqual({ p_kind: 'expired', p_status: 401, p_endpoint: 'GET /student-api/classroom-timetables', p_age_min: 7, p_source: 'local', p_detail: 'no CampX expiry: signed in before it was kept' });
     expect(init.body).not.toContain('secret');
     expect(init.body).not.toContain('24261A05A1');
   });
@@ -65,6 +65,28 @@ describe('recordPortalEvent', () => {
     const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(body.p_age_min).toBe(5);
     expect(body.p_detail).toBe('token expires in 60 min');
+  });
+
+  it("notes how long CampX gave the session and that it ran out, from the expiry kept at sign-in", async () => {
+    withSupabase();
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const now = Date.UTC(2026, 11, 7, 2, 0);
+    const signedInAt = now - 1724 * 60_000;
+    await recordPortalEvent({ kind: 'expired', status: 401, session: { cookie: 'campx_session_key=opaque', bearer: null, signedInAt, expiresAt: signedInAt + 1440 * 60_000 } }, now);
+    const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.p_age_min).toBe(1724);
+    expect(body.p_detail).toBe("CampX gave it 1440 min · CampX's expiry passed 284 min ago");
+  });
+
+  it('says when CampX ended a session before its own expiry', async () => {
+    withSupabase();
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const now = Date.UTC(2026, 11, 7, 2, 0);
+    await recordPortalEvent({ kind: 'expired', status: 401, session: { cookie: 'x=1', bearer: null, signedInAt: now - 60 * 60_000, expiresAt: now + 23 * 60 * 60_000 } }, now);
+    const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.p_detail).toBe("CampX gave it 1440 min · ended 1380 min before CampX's expiry");
   });
 
   it('cuts a long detail to what the table accepts', async () => {

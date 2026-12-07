@@ -45,9 +45,16 @@ function sessionNotes(session: PortalSession, now: number): { issuedAt?: number;
     notes.push('age from token');
   }
   if (at === undefined) notes.push('no sign-in time: cookie stored before sign-in times were kept');
-  if (token.expiresAt !== undefined) {
+  if (session.expiresAt !== undefined) {
+    // What CampX said at sign-in: tells a session that simply ran out from one ended early (e.g. by a sign-in elsewhere).
+    const minutes = Math.round((session.expiresAt - now) / 60_000);
+    if (at !== undefined) notes.push(`CampX gave it ${Math.round((session.expiresAt - at) / 60_000)} min`);
+    notes.push(minutes > 0 ? `ended ${minutes} min before CampX's expiry` : `CampX's expiry passed ${-minutes} min ago`);
+  } else if (token.expiresAt !== undefined) {
     const minutes = Math.round((token.expiresAt - now) / 60_000);
     notes.push(minutes >= 0 ? `token expires in ${minutes} min` : `token expired ${-minutes} min ago`);
+  } else if (session.signedInAt !== undefined) {
+    notes.push('no CampX expiry: signed in before it was kept');
   }
   return { issuedAt: at, notes };
 }

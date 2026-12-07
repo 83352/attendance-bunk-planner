@@ -94,7 +94,83 @@ export type PortalSession = {
   rollNumber?: string;
   /** When CampX issued the session (ms), so a rejection can be logged with the session's age. */
   signedInAt?: number;
+  /** When CampX said at sign-in that the session ends (ms): the login's `session.tokenExpiry`, or the session cookie's own expiry. */
+  expiresAt?: number;
 };
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+/**
+ * Reads CampX's `tokenExpiry` as a time (ms). Its format isn't documented, so
+ * this accepts a date string, a Unix time in seconds or milliseconds, or a
+ * lifetime in seconds or milliseconds counted from `now`. Anything that doesn't
+ * land in the next year is ignored rather than trusted.
+ */
+export function parseExpiry(value: unknown, now = Date.now()): number | undefined {
+  let at: number | undefined;
+  const number = typeof value === 'number' ? value : typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : undefined;
+  if (number !== undefined && Number.isFinite(number) && number > 0) {
+    if (number >= 1e11) at = number; // Unix time in ms
+    else if (number >= 1e9) at = number * 1000; // Unix time in seconds
+    else if (number <= 400 * 86_400) at = now + number * 1000; // a lifetime in seconds
+    else at = now + number; // a lifetime in ms
+  } else if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    if (!Number.isNaN(parsed)) at = parsed;
+  }
+  return at !== undefined && at > now && at <= now + 400 * DAY ? Math.round(at) : undefined;
+}
+
+/** The session cookie's own expiry (ms), from its Max-Age or Expires attribute, when CampX sets one. */
+export function sessionCookieExpiry(setCookies: string[], now = Date.now()): number | undefined {
+  const entry = setCookies.find((cookie) => cookie.trim().startsWith('campx_session_key='));
+  if (!entry) return undefined;
+  const attributes = new Map(entry.split(';').slice(1).map((part) => {
+    const at = part.indexOf('=');
+    return at === -1 ? [part.trim().toLowerCase(), ''] : [part.slice(0, at).trim().toLowerCase(), part.slice(at + 1).trim()];
+  }));
+  const maxAge = Number(attributes.get('max-age'));
+  if (attributes.has('max-age') && Number.isFinite(maxAge) && maxAge > 0) return parseExpiry(maxAge, now);
+  return attributes.has('expires') ? parseExpiry(attributes.get('expires'), now) : undefined;
+}
+
+/** When the session ends (ms): what CampX said at sign-in, or else the token's own expiry. */
+export function expiresAt(session: PortalSession): number | undefined {
+  return session.expiresAt ?? tokenTimes(session).expiresAt;
+}
+
+/**
+ * Whether CampX turned the session down after the time it gave at sign-in (it
+ * simply ran out) or before it (ended early, e.g. by a sign-in elsewhere).
+ * `undefined` when no expiry is known.
+ */
+export function endedAfterExpiry(session: PortalSession, now = Date.now()): boolean | undefined {
+  const at = expiresAt(session);
+  return at === undefined ? undefined : now >= at;
+}
+
+/**
+ * What a student is told when CampX turns their stored sign-in down. When it
+ * ran out at the time CampX gave, say how long CampX keeps a sign-in, so being
+ * asked again a day later doesn't look like a dontbunk bug.
+ */
+export function expiredMessage(session: PortalSession, now = Date.now()): string {
+  const lifetime = describeLifetime(session);
+  return endedAfterExpiry(session, now) && lifetime
+    ? `CampX ends every sign-in after ${lifetime}, so yours has run out. Sign in again.`
+    : 'Your session expired. Sign in again.';
+}
+
+/** "about 24 hours", for telling students how long a CampX sign-in lasts. */
+export function describeLifetime(session: PortalSession): string | undefined {
+  const at = expiresAt(session);
+  const from = issuedAt(session);
+  if (at === undefined || from === undefined || at <= from) return undefined;
+  const hours = Math.round((at - from) / (60 * MINUTE));
+  if (hours < 1) return `${Math.max(1, Math.round((at - from) / MINUTE))} minutes`;
+  return hours === 1 ? 'about an hour' : hours % 24 === 0 && hours > 24 ? `${hours / 24} days` : `about ${hours} hours`;
+}
 
 /**
  * The issue and expiry times (ms) written inside the portal's token, when the
@@ -162,6 +238,13 @@ function findToken(body: unknown): string | null {
   return null;
 }
 
+/** `session.tokenExpiry` from the login response, as sent (format undocumented; see parseExpiry). */
+function findTokenExpiry(body: unknown): unknown {
+  if (!body || typeof body !== 'object') return undefined;
+  const session = (body as Record<string, unknown>).session;
+  return session && typeof session === 'object' ? (session as Record<string, unknown>).tokenExpiry : undefined;
+}
+
 function authHeaders(session: PortalSession): Record<string, string> {
   return {
     ...PLAIN_HEADERS,
@@ -203,13 +286,21 @@ export async function signIn(rollNumber: string, password: string, log?: CallTim
   let body: unknown = null;
   try { body = await res.json(); } catch { /* no body */ }
 
-  const session: PortalSession = { cookie: cookiesFrom(res.headers), bearer: findToken(body), signedInAt: Date.now() };
+  const now = Date.now();
+  const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  const tokenExpiry = findTokenExpiry(body);
+  const expiry = parseExpiry(tokenExpiry, now) ?? sessionCookieExpiry(setCookies, now);
+  const session: PortalSession = { cookie: cookiesFrom(res.headers), bearer: findToken(body), signedInAt: now, ...(expiry !== undefined ? { expiresAt: expiry } : {}) };
   // Field names only, never values: shows whether CampX sends anything to renew or time a session with.
   if (body && typeof body === 'object') {
     const record = body as Record<string, unknown>;
     const inner = record.session && typeof record.session === 'object' ? Object.keys(record.session as object) : [];
-    console.log(`[campx] login response fields: ${Object.keys(record).join(', ')}; session fields: ${inner.join(', ') || 'none'}; cookies: ${(res.headers.getSetCookie?.() ?? []).map((c) => c.split('=')[0]).join(', ') || 'none'}`);
+    console.log(`[campx] login response fields: ${Object.keys(record).join(', ')}; session fields: ${inner.join(', ') || 'none'}; cookies: ${setCookies.map((c) => c.split('=')[0]).join(', ') || 'none'}`);
   }
+  // How long CampX keeps this sign-in: a length of time only, never the token.
+  console.log(expiry !== undefined
+    ? `[campx] CampX session lasts ${Math.round((expiry - now) / MINUTE)} min (from ${parseExpiry(tokenExpiry, now) !== undefined ? 'tokenExpiry' : 'the session cookie'})`
+    : `[campx] no readable session expiry (tokenExpiry is ${tokenExpiry === undefined ? 'missing' : typeof tokenExpiry})`);
 
   if (body && typeof body === 'object' && (body as Record<string, unknown>).isMfaRequired) {
     // The portal still hands back a session here, but a second step (OTP

@@ -9,6 +9,8 @@ describe('stored sign-in encryption', () => {
   it('round-trips a session', () => {
     expect(decryptSession(encryptSession(session, key), key)).toEqual(session);
     expect(decryptSession(encryptSession({ cookie: '', bearer: null }, key), key)).toEqual({ cookie: '', bearer: null });
+    const timed = { ...session, signedInAt: 1_796_500_000_000, expiresAt: 1_796_586_400_000 };
+    expect(decryptSession(encryptSession(timed, key), key)).toEqual(timed);
   });
 
   it('does not leave the token readable in the cookie value', () => {

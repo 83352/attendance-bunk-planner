@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadSubjects, PortalRefusedError, PortalSessionExpiredError, resolveOwnSessions, sessionAge, tokenTimes, type RawClassroomTimetableRow } from './campx-client';
+import { describeLifetime, endedAfterExpiry, expiredMessage, loadSubjects, parseExpiry, PortalRefusedError, PortalSessionExpiredError, resolveOwnSessions, sessionAge, sessionCookieExpiry, signIn, tokenTimes, type RawClassroomTimetableRow } from './campx-client';
 
 describe('portal rejections', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -101,5 +101,71 @@ describe('session age', () => {
     expect(sessionAge({ cookie: '', bearer: jwt({ iat: (now - 60 * 60_000) / 1000 }) }, now)).toBe('after 60 min');
     expect(tokenTimes({ cookie: 'campx_session_key=opaque', bearer: 'not.a-jwt' })).toEqual({});
     expect(sessionAge({ cookie: 'campx_session_key=opaque', bearer: null }, now)).toMatch(/^at an unknown age/);
+  });
+});
+
+describe("CampX's session expiry", () => {
+  const now = Date.UTC(2026, 11, 7, 2, 0);
+  const inADay = now + 24 * 60 * 60_000;
+
+  it('reads tokenExpiry as a date, a Unix time in s or ms, or a lifetime', () => {
+    expect(parseExpiry(new Date(inADay).toISOString(), now)).toBe(inADay);
+    expect(parseExpiry(inADay, now)).toBe(inADay);
+    expect(parseExpiry(inADay / 1000, now)).toBe(inADay);
+    expect(parseExpiry(String(inADay / 1000), now)).toBe(inADay);
+    expect(parseExpiry(86_400, now)).toBe(inADay);
+    expect(parseExpiry(86_400_000, now)).toBe(inADay);
+  });
+
+  it('ignores anything that is not a time in the next year', () => {
+    for (const value of [undefined, null, '', 'soon', 0, -5, now - 1000, now + 500 * 24 * 60 * 60_000, {}, true]) expect(parseExpiry(value, now)).toBeUndefined();
+  });
+
+  it("reads the session cookie's Max-Age or Expires", () => {
+    expect(sessionCookieExpiry(['campx_tenant=mgit; Path=/', 'campx_session_key=abc; Max-Age=86400; Path=/; HttpOnly'], now)).toBe(inADay);
+    expect(sessionCookieExpiry([`campx_session_key=abc; Expires=${new Date(inADay).toUTCString()}; Path=/`], now)).toBe(inADay);
+    expect(sessionCookieExpiry(['campx_session_key=abc; Path=/'], now)).toBeUndefined();
+    expect(sessionCookieExpiry([], now)).toBeUndefined();
+  });
+
+  it('tells a session that ran out from one ended early, and explains it to the student', () => {
+    const session = { cookie: 'campx_session_key=x', bearer: null, signedInAt: now - 29 * 60 * 60_000, expiresAt: now - 5 * 60 * 60_000 };
+    expect(endedAfterExpiry(session, now)).toBe(true);
+    expect(describeLifetime(session)).toBe('about 24 hours');
+    expect(expiredMessage(session, now)).toBe('CampX ends every sign-in after about 24 hours, so yours has run out. Sign in again.');
+    const early = { ...session, expiresAt: now + 60 * 60_000 };
+    expect(endedAfterExpiry(early, now)).toBe(false);
+    expect(expiredMessage(early, now)).toBe('Your session expired. Sign in again.');
+    expect(expiredMessage({ cookie: 'x', bearer: null }, now)).toBe('Your session expired. Sign in again.');
+  });
+
+  describe('at sign-in', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+    const login = (body: object, setCookies: string[]) => {
+      vi.useFakeTimers({ now, toFake: ['Date'] });
+      const headers = new Headers({ 'content-type': 'application/json' });
+      for (const cookie of setCookies) headers.append('set-cookie', cookie);
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status: 201, headers })));
+      return signIn('24261A05A1', 'pw');
+    };
+
+    it("keeps CampX's tokenExpiry with the session", async () => {
+      const result = await login({ session: { tokenExpiry: new Date(inADay).toISOString(), subDomain: 'mgit', institutionCode: 'mgit' }, isMfaRequired: false }, ['campx_session_key=abc; Path=/']);
+      expect(result.ok && result.session).toMatchObject({ cookie: 'campx_session_key=abc', bearer: null, signedInAt: now, expiresAt: inADay });
+    });
+
+    it("falls back to the session cookie's expiry", async () => {
+      const result = await login({ session: { tokenExpiry: 'unknown format' }, isMfaRequired: false }, ['campx_session_key=abc; Max-Age=86400; Path=/']);
+      expect(result.ok && result.session.expiresAt).toBe(inADay);
+    });
+
+    it('still signs in when CampX gives no expiry', async () => {
+      const result = await login({ session: {}, isMfaRequired: false }, ['campx_session_key=abc; Path=/']);
+      expect(result.ok).toBe(true);
+      expect(result.ok && 'expiresAt' in result.session).toBe(false);
+    });
   });
 });

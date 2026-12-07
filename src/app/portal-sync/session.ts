@@ -3,7 +3,7 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { cookies } from 'next/headers';
 import { loadCalendarOverrides } from '@/lib/portal/calendar-overrides';
 import { PortalContractError } from '@/lib/portal/contract';
-import { PortalRefusedError, PortalSessionExpiredError, PortalSlowError, sessionAge, type CallTiming, type PortalSession } from '@/lib/portal/campx-client';
+import { expiredMessage, PortalRefusedError, PortalSessionExpiredError, PortalSlowError, sessionAge, type CallTiming, type PortalSession } from '@/lib/portal/campx-client';
 import { cachedPortalData, forgetSession } from '@/lib/portal/portal-cache';
 import { describeError, recordPortalEvent } from '@/lib/portal/event-log';
 import { after } from 'next/server';
@@ -64,6 +64,7 @@ export function decryptSession(raw: string, key: Buffer): PortalSession | null {
       bearer: parsed.bearer ?? null,
       ...(typeof parsed.rollNumber === 'string' ? { rollNumber: parsed.rollNumber } : {}),
       ...(typeof parsed.signedInAt === 'number' ? { signedInAt: parsed.signedInAt } : {}),
+      ...(typeof parsed.expiresAt === 'number' ? { expiresAt: parsed.expiresAt } : {}),
     };
   } catch {
     return null;
@@ -146,7 +147,7 @@ export async function loadSyncState(session: PortalSession, log: CallTiming[] = 
       console.error(`[portal] signed out: CampX returned 401 for ${error.endpoint} ${sessionAge(session)}.`);
       after(() => recordPortalEvent({ kind: 'expired', status: 401, endpoint: error.endpoint, session }));
       forgetSession(session);
-      return { status: 'error', message: 'Your session expired. Sign in again.', sessionExpired: true };
+      return { status: 'error', message: expiredMessage(session), sessionExpired: true };
     }
     if (error instanceof PortalRefusedError) {
       // Not a sign-out: the session may be fine, so it's kept and a retry can use it.
