@@ -34,7 +34,7 @@ Open http://localhost:3000. Signing in needs a real CampX account.
 | Variable | Needed | What it does |
 | --- | --- | --- |
 | `SESSION_SECRET` | Production | Long random string used to encrypt the sign-in cookie. Without it, sign-in still works for that visit only: students are asked again next time and the Subjects list isn't available. Changing it signs everyone out. |
-| `REMEMBER_SECRET` | Production, optional | Long random string, different from `SESSION_SECRET`, used to encrypt the details kept by "Keep me signed in". Without it the checkbox isn't shown. Changing it turns the option off for everyone until they tick it again. |
+| `REMEMBER_SECRET` | Production, optional | Long random string, different from `SESSION_SECRET`, used to encrypt the details kept by "Keep me signed in". Without it the checkbox isn't shown. Changing it ends every saved sign-in until each student signs in again. |
 | `NEXT_PUBLIC_SITE_URL` | Optional | Public URL for metadata, `robots.txt` and the sitemap. Defaults to `https://dontbunk.vercel.app`. |
 | `MAINTENANCE_MODE` | Optional | `off` lets a deployment through while the maintenance switch is on; `on` forces maintenance. See below. |
 | `NEXT_PUBLIC_SHOW_DATA_CHECK` | Optional | `1` shows the "Data check" panel and per-call portal timings, for debugging against the portal. |
@@ -85,7 +85,7 @@ The rules come from MGIT's academic regulations: clause 6 of MR-25 (students adm
 ## Security
 
 - The CampX password is never logged or saved in a database. By default it is used for one sign-in request and then dropped.
-- CampX ends every sign-in after about a day and offers no way to renew one. A student who ticks "Keep me signed in" (off by default) has their roll number and password kept, AES-256-GCM-encrypted with a key from `REMEMBER_SECRET`, in an httpOnly cookie on their device, so the server can sign them back in. Each saved sign-in has a row in Supabase (`remembered_sign_ins`, migration 019) with only a random id and the hash of a one-time token from the cookie: every automatic re-sign-in swaps the token, an old token coming back revokes the sign-in, and it ends 30 days after the tick at most. Log out, or CampX refusing the saved password, revokes it and deletes the cookie. Without `REMEMBER_SECRET` or the Supabase settings the option isn't shown.
+- CampX ends every sign-in after about a day and offers no way to renew one. Unless a student unticks "Keep me signed in" (ticked by default), they have their roll number and password kept, AES-256-GCM-encrypted with a key from `REMEMBER_SECRET`, in an httpOnly cookie on their device, so the server can sign them back in. Each saved sign-in has a row in Supabase (`remembered_sign_ins`, migration 019) with only a random id and the hash of a one-time token from the cookie: every automatic re-sign-in swaps the token, an old token coming back revokes the sign-in, and it ends 30 days after that sign-in at most. Log out, or CampX refusing the saved password, revokes it and deletes the cookie. Without `REMEMBER_SECRET` or the Supabase settings the option isn't shown.
 - What keeps a student signed in is the portal's own session token, encrypted (AES-256-GCM) in an httpOnly cookie on their device. Log out revokes it at the portal and deletes it.
 - Failed sign-ins are rate limited per roll number and per address. This lives in each server instance's memory, so it slows guessing rather than stopping it.
 - Answers to "did you attend?" questions stay in the student's browser.

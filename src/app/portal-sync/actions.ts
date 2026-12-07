@@ -44,7 +44,7 @@ export type PortalSyncState =
  *  - sign in (roll number + password): the password is used for exactly one
  *    request to the portal and is never stored, logged, or sent back. Only the
  *    portal's session token is kept, in an httpOnly cookie (see session.ts).
- *    With "Keep me signed in" ticked, the roll number and password are also
+ *    With "Keep me signed in" ticked (the default), the roll number and password are also
  *    kept, encrypted, in this student's own browser (see remember.ts).
  *  - `resume`: CampX ended the sign-in; sign in again with the kept details.
  *  - `logout`: revoke the session at the portal and delete both cookies.

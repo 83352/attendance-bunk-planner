@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID }
 import { cookies } from 'next/headers';
 
 /**
- * "Keep me signed in", off unless the student ticks it. CampX ends every
+ * "Keep me signed in", ticked by default; the student can untick it. CampX ends every
  * sign-in after about a day and offers no way to renew one, so the only way to
  * keep a student signed in is to sign in to CampX again for them. For that, and
  * only when they opt in, their roll number and CampX password are kept:
