@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { startTransition, useActionState, useEffect, useState } from 'react';
 import { actionFailureMessage } from '@/lib/action-errors';
 import { syncFromPortal, type PortalSyncState } from './actions';
 import { LoginCard } from './LoginCard';
@@ -13,7 +13,7 @@ import { SyncedResult } from './SyncedResult';
  * later visits open straight onto the result). Once signed in, everything is
  * computed from what the portal already knows — see SyncedResult.
  */
-export function PortalSyncForm({ initialState }: { initialState: PortalSyncState }) {
+export function PortalSyncForm({ initialState, canRemember }: { initialState: PortalSyncState; /** Whether "Keep me signed in" can be offered (REMEMBER_SECRET is set). */ canRemember: boolean }) {
   const [state, formAction, pending] = useActionState(async (previous: PortalSyncState, formData: FormData): Promise<PortalSyncState> => {
     // A failed call (a tab from before a deploy, a dropped connection) becomes a message on the form instead of the error page.
     try {
@@ -27,13 +27,30 @@ export function PortalSyncForm({ initialState }: { initialState: PortalSyncState
   const [lateIssue, setLateIssue] = useState<{ during: PortalSyncState; kind: 'no-cookie' | 'rejected' | 'maintenance' } | null>(null);
   const late = lateIssue?.during === state ? lateIssue.kind : null;
 
+  // CampX ended the sign-in and the student chose to stay signed in: sign back in straight away.
+  useEffect(() => {
+    if (state.status !== 'resuming') return;
+    const formData = new FormData();
+    formData.set('intent', 'resume');
+    startTransition(() => formAction(formData));
+  }, [state, formAction]);
+
+  if (state.status === 'resuming') {
+    return (
+      <section role="status" className="card animate-rise p-5 font-term text-[14px] text-muted phone:p-6">
+        CampX signed you out, so dontbunk is signing you back in
+        <i aria-hidden="true" className="ml-2 inline-flex gap-1 align-middle"><i className="dot-pulse" /><i className="dot-pulse" style={{ animationDelay: '.15s' }} /><i className="dot-pulse" style={{ animationDelay: '.3s' }} /></i>
+      </section>
+    );
+  }
+
   if (state.status === 'maintenance' || late === 'maintenance') return <MaintenanceNotice />;
 
   if (state.status !== 'success' || late) {
     const error = late === 'rejected' ? 'CampX ended your session. Sign in again.'
       : late === 'no-cookie' ? 'dontbunk couldn’t find your sign-in on this device, so it asked you to sign in again. If this keeps happening, tell the developer.'
       : state.status === 'error' ? state.message : null;
-    return <LoginCard formAction={formAction} pending={pending} error={error} timings={state.status === 'error' ? state.timings : undefined} notice={state.status === 'idle' ? state.notice : null} />;
+    return <LoginCard formAction={formAction} pending={pending} error={error} timings={state.status === 'error' ? state.timings : undefined} notice={state.status === 'idle' ? state.notice : null} canRemember={canRemember} />;
   }
 
   return (

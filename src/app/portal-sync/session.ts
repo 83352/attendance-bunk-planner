@@ -121,7 +121,7 @@ export async function clearStoredSession(): Promise<void> {
  * failures come back as an error state. `kept` says whether the session is
  * stored for later requests (see storeSession).
  */
-export async function loadSyncState(session: PortalSession, log: CallTiming[] = [], kept = true): Promise<PortalSyncState> {
+export async function loadSyncState(session: PortalSession, log: CallTiming[] = [], kept = true, { willSignBackIn = false } = {}): Promise<PortalSyncState> {
   try {
     const data = await cachedPortalData(session, log);
     return {
@@ -144,8 +144,8 @@ export async function loadSyncState(session: PortalSession, log: CallTiming[] = 
       return { status: 'error', message: 'CampX is taking too long to answer right now. Try again in a minute.', timings: log };
     }
     if (error instanceof PortalSessionExpiredError) {
-      console.error(`[portal] signed out: CampX returned 401 for ${error.endpoint} ${sessionAge(session)}.`);
-      after(() => recordPortalEvent({ kind: 'expired', status: 401, endpoint: error.endpoint, session }));
+      console.error(`[portal] signed out: CampX returned 401 for ${error.endpoint} ${sessionAge(session)}${willSignBackIn ? ', signing back in' : ''}.`);
+      after(() => recordPortalEvent({ kind: 'expired', status: 401, endpoint: error.endpoint, session, detail: willSignBackIn ? 'keep me signed in: signing back in' : undefined }));
       forgetSession(session);
       return { status: 'error', message: expiredMessage(session), sessionExpired: true };
     }

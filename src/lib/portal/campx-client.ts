@@ -5,7 +5,9 @@
  *
  * Security policy, non-negotiable:
  *   - The password passed to `signIn()` is used for exactly one request and is
- *     never logged, stored, or echoed back in any error.
+ *     never logged or echoed back in any error. This client never stores it;
+ *     only a student who ticks "Keep me signed in" has it kept, encrypted, in
+ *     their own browser (see portal-sync/remember.ts).
  *   - What we keep so a student stays signed in is the portal's own session
  *     token (never the password), and only in that student's own browser, as
  *     an httpOnly cookie set by the server action — see portal-sync/actions.ts.

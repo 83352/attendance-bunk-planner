@@ -9,10 +9,12 @@ const ROLL_NUMBER = /^\d{5}[A-Z]\d{2}[A-Z0-9]{2}$/;
 type FieldErrors = { rollNumber?: string; password?: string };
 
 /**
- * Sign-in form. The password is sent once, through this app's server action,
- * to CampX to get a sign-in token; it is never stored or logged.
+ * Sign-in form. The password is sent through this app's server action to
+ * CampX to get a sign-in token, and is never logged. It is kept only if the
+ * student ticks "Keep me signed in", encrypted in their own browser (see
+ * remember.ts), so dontbunk can sign them back in when CampX signs them out.
  */
-export function LoginCard({ formAction, pending, error, timings, notice }: { formAction: (formData: FormData) => void; pending: boolean; error: string | null; /** Call-by-call timings behind a slow or failed sync. */ timings?: { label: string; status: number | 'failed'; ms: number }[]; /** e.g. "You're logged out" after Log out. */ notice?: string | null }) {
+export function LoginCard({ formAction, pending, error, timings, notice, canRemember = false }: { formAction: (formData: FormData) => void; pending: boolean; error: string | null; /** Call-by-call timings behind a slow or failed sync. */ timings?: { label: string; status: number | 'failed'; ms: number }[]; /** e.g. "You're logged out" after Log out. */ notice?: string | null; /** Offer "Keep me signed in". */ canRemember?: boolean }) {
   const [rollNumber, setRollNumber] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -42,7 +44,7 @@ export function LoginCard({ formAction, pending, error, timings, notice }: { for
       <h1 className="heading m-0 mb-2 text-[26px] leading-[1.05]">Can I bunk?</h1>
       <p className="m-0 mb-5 text-[15px] leading-[1.5] text-muted">
         <span aria-hidden="true">🔒 </span>
-        Sign in once with your CampX details. We never store your password, and you stay signed in on this device until you log out.{' '}
+        Sign in with your CampX details. CampX signs you out after about a day. We don&rsquo;t keep your password unless you tick Keep me signed in.{' '}
         <button type="button" onClick={() => why.current?.showModal()} className="cursor-pointer border-0 bg-transparent p-0 font-bold text-link underline underline-offset-2">
           Why we need this?
         </button>
@@ -97,6 +99,16 @@ export function LoginCard({ formAction, pending, error, timings, notice }: { for
           {errors.password && <span id="passwordError" role="alert" className="animate-rise font-term text-[13px] text-error">{errors.password}</span>}
         </div>
 
+        {canRemember && (
+          <label className="flex cursor-pointer items-start gap-2.5 text-[14px] leading-[1.45]">
+            <input type="checkbox" name="remember" value="1" aria-describedby="rememberHint" className="mt-0.5 size-4 shrink-0 accent-teal" />
+            <span>
+              <span className="font-bold text-black">Keep me signed in</span>
+              <span id="rememberHint" className="block text-muted">dontbunk keeps your password, encrypted, on this device and signs you back in when CampX signs you out. Only tick this on your own phone or computer.</span>
+            </span>
+          </label>
+        )}
+
         {error && (
           <p role="alert" className="animate-rise m-0 rounded-[var(--ui-radius-sm)] border border-error bg-danger-bg p-2.5 font-term text-[13px] font-bold text-error">
             {error}
@@ -127,8 +139,10 @@ export function LoginCard({ formAction, pending, error, timings, notice }: { for
         <div className="grid gap-3 p-5 text-[15px] leading-[1.55]">
           <h2 id="why-title" className="heading m-0 text-[20px]">Why we need your CampX password</h2>
           <p className="m-0">Your attendance and timetable live on CampX, and CampX only shows them to a signed-in student. So dontbunk signs in as you, once.</p>
-          <p className="m-0">Your password is sent over HTTPS through dontbunk&rsquo;s server to CampX, just to get a sign-in token. It is never saved or logged.</p>
-          <p className="m-0">Only that token is kept, in a cookie on this device. Log out revokes it at CampX and clears everything dontbunk saved here.</p>
+          <p className="m-0">Your password is sent over HTTPS through dontbunk&rsquo;s server to CampX, just to get a sign-in token. It is never logged, and never saved in a database.</p>
+          <p className="m-0">That token is kept in a cookie on this device. CampX ends it after about a day.</p>
+          <p className="m-0">If you tick Keep me signed in, your roll number and password are also kept on this device, encrypted with a key only dontbunk&rsquo;s server has, so it can sign you back in. Anyone who gets that cookie and that key together could read your password, so only use it on your own device.</p>
+          <p className="m-0">Log out revokes the token at CampX and clears everything dontbunk saved here, your password included.</p>
           <p className="m-0 text-muted">dontbunk isn&rsquo;t run by CampX or your college. Accounts with two-step verification (MFA) aren&rsquo;t supported yet.</p>
           <button type="button" onClick={() => why.current?.close()} className="chip justify-self-end">Got it</button>
         </div>
