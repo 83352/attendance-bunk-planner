@@ -69,6 +69,7 @@ describe('semester 4 with the real calendar file', () => {
   // The portal has semester 4's own classes only, from Mon 30 Nov.
   const data: PortalSyncResult = {
     currentSemNo: 4,
+    fetchedAt: 0,
     primaryAttendance: { numberOfClasses: 3, present: 3, absent: 0, totalSessionsIncludingActivity: 3, percentage: 100 },
     timetable: [session('2026-11-30'), session('2026-12-04'), session('2026-12-07')],
     callTimings: [],

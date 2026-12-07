@@ -23,7 +23,7 @@ export function installPlatform(userAgent: string): InstallPlatform | null {
   return null;
 }
 
-/** localStorage key: "dismissed" once a student says Not now / Got it, "installed" once it ran as an app. */
+/** localStorage key: "dismissed" once a student says Not now / Close, "installed" once it ran as an app. */
 export const INSTALL_PROMPT_KEY = 'dontbunk_install_prompt';
 
 export type InstallPromptMemory = 'dismissed' | 'installed' | null;

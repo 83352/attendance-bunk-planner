@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import type { PortalTimetableSession } from '@/lib/portal/campx-client';
 import { portalMonthData, semesterBounds } from '@/lib/portal/month-data';
@@ -67,18 +68,16 @@ export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div>
-          <p className="eyebrow-text mb-[3px] text-[12px] text-teal">Semester overview</p>
-          <h2 key={clampedKey} className={`m-0 heading text-[20px] leading-none ${animateClass}`}>{MONTH_NAMES[viewMonth]} {viewYear}</h2>
-        </div>
+        <h2 key={clampedKey} className={`m-0 heading text-[20px] leading-none ${animateClass}`}>{MONTH_NAMES[viewMonth]} {viewYear}</h2>
         <div className="flex shrink-0 gap-2">
           {clampedKey !== todayKey && (
             <button type="button" onClick={() => goTo(todayKey, clampedKey > todayKey ? 'prev' : 'next')} className="chip">Today</button>
           )}
-          <button type="button" onClick={() => goTo(clampedKey - 1, 'prev')} disabled={clampedKey <= startKey} className="chip !px-0 text-[16px]" aria-label="Previous month">‹</button>
-          <button type="button" onClick={() => goTo(clampedKey + 1, 'next')} disabled={clampedKey >= endKey} className="chip !px-0 text-[16px]" aria-label="Next month">›</button>
+          <button type="button" onClick={() => goTo(clampedKey - 1, 'prev')} disabled={clampedKey <= startKey} className="chip inline-flex items-center justify-center !px-0" aria-label="Previous month"><ChevronLeftIcon /></button>
+          <button type="button" onClick={() => goTo(clampedKey + 1, 'next')} disabled={clampedKey >= endKey} className="chip inline-flex items-center justify-center !px-0" aria-label="Next month"><ChevronRightIcon /></button>
         </div>
       </div>
+      <CalendarLegend />
       <div key={clampedKey} className={animateClass}>
         <MonthGrid
           data={data}
@@ -91,8 +90,7 @@ export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates
           onAnswer={onAnswer}
         />
       </div>
-      <CalendarLegend />
-      <p className="mt-2 mb-0 text-center font-term text-[12px] text-muted">Tap a day to see its classes and what you attended.</p>
+      <p className="mt-2 mb-0 text-center font-term text-[12px] text-muted">Tap a day to see its classes.</p>
     </div>
   );
 }

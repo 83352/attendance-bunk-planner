@@ -5,7 +5,6 @@ import "./styles/tokens.css";
 import { SITE_UNDER_MAINTENANCE } from "@/lib/maintenance";
 import { MaintenanceNotice } from "./portal-sync/MaintenanceNotice";
 import { SiteHeader } from "./SiteHeader";
-import { InstallPrompt } from "./InstallPrompt";
 
 // The site is the portal-sync app; the earlier section-picker calculator and
 // admin panel live on the improved-main and portal branches.
@@ -57,10 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <MaintenanceNotice reason="planned" />
           </>
         ) : (
-          <>
-            {children}
-            <InstallPrompt />
-          </>
+          children
         )}
         <Analytics />
         <SpeedInsights />

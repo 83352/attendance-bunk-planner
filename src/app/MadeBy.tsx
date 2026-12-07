@@ -5,11 +5,11 @@ export const MAKER = {
   whatsapp: `https://wa.me/917207684757?text=${encodeURIComponent('Hi Teja, about dontbunk: ')}`,
 };
 
-const LINK = 'font-bold text-link underline decoration-link/40 underline-offset-2 transition-[text-decoration-color,text-underline-offset] duration-150 hover:decoration-link hover:underline-offset-4';
+const LINK = 'inline-flex min-h-11 items-center font-bold text-link underline decoration-link/40 underline-offset-2 transition-[text-decoration-color,text-underline-offset] duration-150 hover:decoration-link hover:underline-offset-4';
 
 export function MadeBy() {
   return (
-    <div className="grid gap-1 font-term text-[13px] text-muted">
+    <div className="grid font-term text-[13px] text-muted">
       <p className="m-0">
         Made by{' '}
         <a href={MAKER.url} target="_blank" rel="noopener noreferrer" className={LINK}>

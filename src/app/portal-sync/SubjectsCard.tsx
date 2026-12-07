@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { isStalePage } from '@/lib/action-errors';
 import { subjectRows } from '@/lib/portal/subject-status';
+import { ChevronDownIcon } from '../icons';
 import { fetchSubjects, type SubjectsState } from './actions';
 
 /** `stale`: this tab is from before a deploy and can't reach the new server until it's reloaded. */
@@ -64,14 +65,14 @@ export function SubjectsCard({ semNo, target, available, onLateIssue, delayMs = 
         <span className="heading text-[17px]">Subjects</span>
         <span className={`font-term text-[12px] font-bold ${phase === 'ready' ? (below > 0 ? 'text-error' : 'text-success') : 'text-muted'}`}>
           {phase === 'ready' ? (below > 0 ? `${below} below ${target}%` : `All at or above ${target}%`) : available ? 'See each subject' : 'Not available right now'}
-          <span aria-hidden="true" className="ml-2 inline-block transition-transform duration-200 group-open:rotate-180">▾</span>
+          <ChevronDownIcon size={10} className="ml-2 align-[-1px] transition-transform duration-200 group-open:rotate-180" />
         </span>
       </summary>
 
       <div className="border-t border-edge p-4 phone:p-5">
         {!available && (
           <p className="m-0 font-term text-[13px] leading-[1.5] text-muted">
-            dontbunk can&rsquo;t keep you signed in right now, so it can&rsquo;t fetch your subjects. Your result above doesn&rsquo;t depend on them.
+            Subjects need a kept sign-in, which isn&rsquo;t available right now. Your result doesn&rsquo;t depend on them.
           </p>
         )}
         {busy && (
@@ -85,7 +86,7 @@ export function SubjectsCard({ semNo, target, available, onLateIssue, delayMs = 
                 <i className="dot-pulse" /><i className="dot-pulse" style={{ animationDelay: '.15s' }} /><i className="dot-pulse" style={{ animationDelay: '.3s' }} />
               </span>
             </p>
-            {phase === 'waiting' && <p className="m-0 font-term text-[12px] text-muted">Their subject summary is slow today. Your result above doesn&rsquo;t depend on it, so you can keep this open or come back.</p>}
+            {phase === 'waiting' && <p className="m-0 font-term text-[12px] text-muted">Your result doesn&rsquo;t depend on it. Keep this open or come back later.</p>}
             <div className="grid gap-2" aria-hidden="true">
               {[0, 1, 2].map((index) => <div key={index} className="shimmer h-[58px]" style={{ animationDelay: `${index * 0.12}s` }} />)}
             </div>
@@ -101,7 +102,7 @@ export function SubjectsCard({ semNo, target, available, onLateIssue, delayMs = 
 
         {(phase === 'slow' || phase === 'error') && (
           <div role="alert" className="animate-rise grid justify-items-start gap-3 font-term text-[13px] leading-[1.5]">
-            <p className="m-0">{phase === 'slow' ? 'CampX didn’t answer in time. Their subject summary is very slow right now.' : 'Couldn’t load the subjects.'}</p>
+            <p className="m-0">{phase === 'slow' ? 'CampX didn’t answer in time.' : 'Couldn’t load the subjects.'}</p>
             <button type="button" onClick={() => void load()} className="chip">Try again</button>
           </div>
         )}
@@ -112,11 +113,11 @@ export function SubjectsCard({ semNo, target, available, onLateIssue, delayMs = 
               <li key={row.name} style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }} className={`animate-rise rounded-[var(--ui-radius-sm)] border p-3 ${row.belowTarget ? 'border-error bg-danger-bg' : 'border-edge'}`}>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className={`font-term text-[14px] font-bold leading-[1.3] ${row.belowTarget ? 'text-error' : ''}`}>{row.name}</span>
-                  <span className={`shrink-0 font-term text-[14px] font-bold tabular-nums ${row.belowTarget ? 'text-error' : ''}`}>{row.percentage.toFixed(1)}%</span>
+                  <span className={`shrink-0 font-term text-[14px] font-bold tabular-nums ${row.belowTarget ? 'text-error' : ''}`}>{row.percentage.toFixed(2)}%</span>
                 </div>
                 <p className={`m-0 mt-0.5 font-term text-[12px] ${row.belowTarget ? 'text-error' : 'text-muted'}`}>
                   {row.attended} of {row.held} attended
-                  {row.belowTarget && (row.classesNeeded === null ? ' · can’t reach this target' : ` · needs ${row.classesNeeded} more ${row.classesNeeded === 1 ? 'class' : 'classes'} in a row`)}
+                  {row.belowTarget && (row.classesNeeded === null ? ' · can’t reach this target' : ` · needs ${row.classesNeeded} more ${row.classesNeeded === 1 ? 'period' : 'periods'} in a row`)}
                 </p>
               </li>
             ))}

@@ -48,7 +48,7 @@ export function PortalSyncForm({ initialState, canRemember }: { initialState: Po
 
   if (state.status !== 'success' || late) {
     const error = late === 'rejected' ? 'CampX ended your session. Sign in again.'
-      : late === 'no-cookie' ? 'dontbunk couldn’t find your sign-in on this device, so it asked you to sign in again. If this keeps happening, tell the developer.'
+      : late === 'no-cookie' ? 'dontbunk couldn’t find your sign-in on this device, so it asked you to sign in again. If this keeps happening, tap “Found a problem?” at the bottom of the page.'
       : state.status === 'error' ? state.message : null;
     return <LoginCard formAction={formAction} pending={pending} error={error} timings={state.status === 'error' ? state.timings : undefined} notice={state.status === 'idle' ? state.notice : null} canRemember={canRemember} />;
   }

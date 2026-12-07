@@ -1,26 +1,32 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clearSavedAnswers } from '@/lib/portal/saved-answers';
 
 /** Slim status row shown above the result: which semester, that you're signed in, and the way out (confirmed, since it clears saved answers). */
 export function SignedInBar({ semester, rollNumber, formAction, pending }: { semester: number; rollNumber: string | null; formAction: (formData: FormData) => void; pending: boolean }) {
   const [confirming, setConfirming] = useState(false);
+  const logOut = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  // Keyboard focus follows the question: onto Cancel (the safe choice) when it opens, back to Log out when it closes.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (confirming) cancel.current?.focus();
+    else if (opened.current) logOut.current?.focus();
+    opened.current = confirming;
+  }, [confirming]);
 
   return (
     <form action={formAction} className="grid animate-rise gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="eyebrow-text m-0 text-[12px] text-teal">Semester {semester}</p>
-          <h1 className="heading m-0 text-[22px] leading-[1.1]">Can I bunk?</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 font-term text-[13px] text-muted">
+        <h1 className="heading m-0 text-[22px] leading-[1.1]">Can I bunk?</h1>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-term text-[13px] text-muted">
             <span aria-hidden="true" className="size-2 rounded-full bg-present animate-status-ping" />
-            Signed in{rollNumber && <> as <strong className="font-bold text-black">{rollNumber}</strong></>}
+            <span className="truncate">Sem {semester}{rollNumber ? <> · <span className="sr-only">signed in as </span><strong className="font-bold text-black">{rollNumber}</strong></> : ' · signed in'}</span>
           </span>
           {!confirming && (
-            <button type="button" onClick={() => setConfirming(true)} disabled={pending} className="chip">
+            <button ref={logOut} type="button" onClick={() => setConfirming(true)} disabled={pending} className="chip whitespace-nowrap">
               Log out
             </button>
           )}
@@ -28,9 +34,9 @@ export function SignedInBar({ semester, rollNumber, formAction, pending }: { sem
       </div>
       {confirming && (
         <div role="alertdialog" aria-labelledby="logout-question" className="card animate-calendar-pop flex flex-wrap items-center justify-between gap-3 p-3">
-          <p id="logout-question" className="m-0 text-[15px] leading-[1.4]">Log out? Your saved answers on this device will be cleared.</p>
+          <p id="logout-question" className="m-0 text-[15px] leading-[1.4]">Log out? Your saved answers here are cleared.</p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setConfirming(false)} className="chip">Cancel</button>
+            <button ref={cancel} type="button" onClick={() => setConfirming(false)} onKeyDown={(event) => { if (event.key === 'Escape') setConfirming(false); }} className="chip">Cancel</button>
             <button
               type="submit"
               name="intent"

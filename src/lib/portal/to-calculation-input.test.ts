@@ -25,6 +25,7 @@ function session(partial: Partial<PortalTimetableSession> & Pick<PortalTimetable
 
 const data: PortalSyncResult = {
   currentSemNo: 3,
+  fetchedAt: 0,
   primaryAttendance: { numberOfClasses: 100, present: 80, absent: 20, totalSessionsIncludingActivity: 100, percentage: 80 },
   callTimings: [],
   timetable: [

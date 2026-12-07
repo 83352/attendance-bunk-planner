@@ -9,8 +9,8 @@ interface BeforeInstallPromptEvent extends Event {
   readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-/** Wait a moment after the page loads, so the card doesn't land on top of the first thing a student reads. */
-const SHOW_AFTER_MS = 3000;
+/** Rendered under the result, so wait a moment: the student reads their number before the card shows up. */
+const SHOW_AFTER_MS = 4000;
 
 function runningAsApp(): boolean {
   return window.matchMedia('(display-mode: standalone)').matches
@@ -99,7 +99,7 @@ export function InstallPrompt() {
         <div className="min-w-0">
           <h2 id="install-prompt-title" className="heading m-0 text-[18px] leading-tight">Add dontbunk to your home screen</h2>
           {platform === 'android' ? (
-            <p className="m-0 mt-1 text-[14px] leading-[1.45] text-muted">It opens like an app, straight to your bunk count.</p>
+            <p className="m-0 mt-1 text-[14px] leading-[1.45] text-muted">Opens like an app, straight to your number.</p>
           ) : (
             <p className="m-0 mt-1 text-[14px] leading-[1.45] text-muted">
               Tap <ShareIcon /> <strong className="text-black">Share</strong> in Safari (under <strong className="text-black">⋯</strong> on newer iPhones), then <strong className="text-black">Add to Home Screen</strong>.
@@ -114,7 +114,7 @@ export function InstallPrompt() {
             <button type="button" onClick={install} className="chip border-[length:var(--ui-border)] bg-orange text-on-accent">Install</button>
           </>
         ) : (
-          <button type="button" onClick={close} className="chip">Got it</button>
+          <button type="button" onClick={close} className="chip">Close</button>
         )}
       </div>
     </aside>

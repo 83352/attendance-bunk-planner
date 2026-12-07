@@ -16,6 +16,7 @@ import {
 } from '@/lib/portal/to-calculation-input';
 import { SHOW_DATA_CHECK } from '@/lib/data-check';
 import { useNow } from '@/lib/use-now';
+import { InstallPrompt } from '../InstallPrompt';
 import { MonthCalendar } from '../MonthCalendar';
 import { RawDataDump } from './RawDataDump';
 import { SubjectsCard } from './SubjectsCard';
@@ -62,8 +63,22 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
     return { result: atTarget, tier: resultTier(atTarget) };
   }, [allAnswered, answers, ungraded, data, now, overrides]);
 
+  // While locked: where the student stands now, from "bunked every unanswered period" to "attended them all".
+  const lockedRange = useMemo(() => {
+    if (allAnswered) return null;
+    const fill = (answer: Answer) => {
+      const filled = Object.fromEntries(ungraded.map((session) => [answerKey(session), answers[answerKey(session)] ?? answer]));
+      return calculateAttendance(buildCalculationInput(data, TARGET, pastOverridesFromAnswers(ungraded, filled), now, overrides)).currentPercentage;
+    };
+    return { low: fill('bunked'), high: fill('attended') };
+  }, [allAnswered, answers, ungraded, data, now, overrides]);
+
   const onAnswer = (session: PortalTimetableSession, answer: Answer) => {
     saveAnswer(answerKey(session), answer, ungraded.map(answerKey));
+  };
+  const onAttendedAll = () => {
+    const keys = ungraded.map(answerKey);
+    for (const session of ungraded) if (!answers[answerKey(session)]) saveAnswer(answerKey(session), 'attended', keys);
   };
 
   // The calendar shows the student's own answers as if the portal had marked those periods,
@@ -83,22 +98,31 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
 
   const headsUp = [
     ...patchNotes,
-    ...(!overrides ? ['There is no manual calendar for your semester, so holidays and exams the portal has not published yet are not accounted for.'] : []),
-    ...(hasUnscheduledExamGap(now, overrides) ? ['The next exam is not scheduled yet, so this number does not account for it.'] : []),
+    ...(!overrides ? ['Holidays and exams the portal hasn’t published yet aren’t counted.'] : []),
+    ...(hasUnscheduledExamGap(now, overrides) ? ['The next exam isn’t scheduled yet, so it isn’t counted.'] : []),
   ];
 
   return (
     <div className="grid gap-5">
-      {ungraded.length > 0 && <UngradedList sessions={ungraded} periodCount={periodsToAnswer} answers={answers} onAnswer={onAnswer} />}
+      {ungraded.length > 0 && <UngradedList sessions={ungraded} periodCount={periodsToAnswer} answers={answers} onAnswer={onAnswer} onAttendedAll={onAttendedAll} />}
 
       {result && tier ? (
-        <ResultCard result={result} tier={tier} />
+        <>
+          <ResultCard result={result} tier={tier} fetchedAt={data.fetchedAt} />
+          {/* Offered only once the student has their number, never over the sign-in or the questions. */}
+          <InstallPrompt />
+        </>
       ) : (
         <section className="card animate-rise p-5" role="status">
-          <p className="heading m-0 flex items-center gap-2 text-[18px]"><span aria-hidden="true">🔒</span> Your result is locked</p>
-          <p className="m-0 mt-1.5 text-[15px] leading-[1.5] text-muted">
-            Answer the {ungraded.length === 1 ? 'class' : `${ungraded.length} classes`} above to unlock it ({answeredCount} of {ungraded.length} done).
-            Every answer is needed so the number is exact.
+          <h2 className="heading m-0 text-[18px]">Your result is locked</h2>
+          {lockedRange && (
+            <p className="heading m-0 mt-3 text-[34px] leading-none tabular-nums phone:text-[40px]">
+              {lockedRange.low.toFixed(2)}<span className="text-muted">&ndash;</span>{lockedRange.high.toFixed(2)}%
+              <span className="sr-only"> is where you stand right now</span>
+            </p>
+          )}
+          <p className="m-0 mt-3 text-[15px] leading-[1.5] text-muted">
+            {lockedRange ? 'Where you stand now. ' : ''}Answer above for the exact number.
           </p>
         </section>
       )}
@@ -106,7 +130,7 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
       <SubjectsCard semNo={data.currentSemNo} target={TARGET} available={subjectsAvailable} onLateIssue={onLateIssue} delayMs={60} />
 
       {result && headsUp.length > 0 && (
-        <section className="card animate-rise border-l-[length:6px] !border-l-orange bg-warning-bg p-4" role="note" style={{ animationDelay: '90ms' }}>
+        <section className="card animate-rise !border-orange bg-warning-bg p-4" role="note" style={{ animationDelay: '90ms' }}>
           <h2 className="heading m-0 mb-2 text-[15px]">Heads up</h2>
           <ul className="m-0 grid list-disc gap-1 pl-5 font-term text-[13px] leading-[1.5]">
             {headsUp.map((note) => <li key={note}>{note}</li>)}

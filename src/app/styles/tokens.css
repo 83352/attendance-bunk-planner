@@ -194,7 +194,7 @@ details[open]::details-content { block-size: auto; }
 @utility btn-calculate {
   display: block;
   width: 100%;
-  /* Scales smoothly from phone (48px / 13px) to desktop (64px / 17px). */
+  /* Scales smoothly from phone (48px / 16px) to desktop (64px / 18px). */
   min-height: clamp(48px, 6.5vw, 64px);
   padding: clamp(12px, 1.8vw, 18px) clamp(12px, 1.6vw, 16px);
   border: var(--ui-border) solid var(--color-btn-edge, var(--color-edge));
@@ -205,7 +205,7 @@ details[open]::details-content { block-size: auto; }
   box-shadow: var(--shadow-btn);
   font-family: var(--font-display, Impact, "Arial Narrow", Arial, sans-serif);
   font-weight: var(--display-weight);
-  font-size: clamp(13px, 1.6vw, 17px);
+  font-size: clamp(16px, 1.8vw, 18px);
   line-height: 1;
   letter-spacing: clamp(.7px, .08vw, .9px);
   text-align: center;
@@ -327,10 +327,15 @@ details[open]::details-content { block-size: auto; }
   40% { opacity: 1; transform: scale(1); }
 }
 
-/* Keyboard focus: visible in every theme. */
+/* Keyboard focus: a black ring set off by a gap of whatever is behind it, so
+   it shows on the orange button and the coloured result tiers alike. */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-orange);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-edge);
+  outline-offset: 3px;
+}
+/* On the black site header a black ring would vanish: use the header's lime accent there. */
+:where(header) :where(a, button, summary, [tabindex]):focus-visible {
+  outline-color: var(--color-header-accent);
 }
 /* Error state for the sign-in inputs. Pair with a red error message. */
 @utility input-error {

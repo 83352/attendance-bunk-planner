@@ -469,6 +469,8 @@ export type PortalSyncResult = {
   timetable: PortalTimetableSession[];
   /** How long each portal call took on the server, in the order they finished (for the Data check panel). */
   callTimings: CallTiming[];
+  /** When CampX was read (ms since epoch). A cached copy keeps the time it was first read. */
+  fetchedAt: number;
 };
 
 /**
@@ -503,7 +505,7 @@ export async function loadPortalData(session: PortalSession, log: CallTiming[] =
 
   const timetable = resolveOwnSessions(timetableRows.filter((row) => row.semNo === semNo));
 
-  return { currentSemNo: semNo, primaryAttendance, timetable, callTimings: log };
+  return { currentSemNo: semNo, primaryAttendance, timetable, callTimings: log, fetchedAt: Date.now() };
 }
 
 /** Longest we wait for the per-subject summary: it has been taking 30-90 s on the portal's side. */

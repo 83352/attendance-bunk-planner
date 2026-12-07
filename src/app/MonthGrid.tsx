@@ -1,7 +1,8 @@
 'use client';
 
 import type { MonthCalendarData } from '@/domain/schedule/calendar';
-import { formatDay } from '@/lib/format-date';
+import { formatDay, formatWeekdayDay } from '@/lib/format-date';
+import { CheckIcon, CrossIcon } from './icons';
 import type { PortalTimetableSession } from '@/lib/portal/campx-client';
 import { dayHasDetails } from '@/lib/portal/month-data';
 import { answerKey, type Answer } from '@/lib/portal/saved-answers';
@@ -20,15 +21,12 @@ function AttendanceMark({ kind, className = '' }: { kind: 'attended' | 'bunked' 
   if (kind === 'bunked') {
     return <span aria-hidden="true" className={`inline-block size-[9px] rounded-full border-2 border-amber bg-[linear-gradient(90deg,var(--color-amber)_50%,transparent_50%)] ${className}`} />;
   }
-  return (
-    <span aria-hidden="true" className={`font-term text-[12px] leading-none font-extrabold ${kind === 'attended' ? 'text-present' : 'text-error'} ${className}`}>
-      {kind === 'attended' ? '✓' : '✕'}
-    </span>
-  );
+  const Mark = kind === 'attended' ? CheckIcon : CrossIcon;
+  return <Mark size={10} className={`${kind === 'attended' ? 'text-present' : 'text-error'} ${className}`} />;
 }
 
 function DayTypeMark({ letter, className }: { letter: 'H' | 'E' | 'W'; className: string }) {
-  return <span aria-hidden="true" className={`font-term text-[9px] leading-none font-extrabold ${className}`}>{letter}</span>;
+  return <span aria-hidden="true" className={`font-term text-[11px] leading-none font-extrabold ${className}`}>{letter}</span>;
 }
 const ATTENDANCE_LABEL = { attended: 'Attended every period', bunked: 'Bunked at least one period', absent: 'Absent (every period bunked)' } as const;
 
@@ -61,7 +59,7 @@ export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, 
     <div className="rounded-[var(--ui-radius-sm)] border border-edge bg-surface p-3 phone:p-4">
       {showHeading && <div className="mb-3 font-term text-[13px] leading-[1.2] font-extrabold uppercase tracking-[.5px] text-teal">{MONTH_NAMES[month]} {year}</div>}
       <div className="grid grid-cols-7 gap-1">
-        {WEEKDAY_LABELS.map((label, index) => <span key={label} className={`py-1 text-center font-term text-[11px] font-bold uppercase ${index === 0 || index === 6 ? 'text-error' : 'text-muted'}`}>{label}</span>)}
+        {WEEKDAY_LABELS.map((label) => <span key={label} className="py-1 text-center font-term text-[11px] font-bold uppercase text-muted">{label}</span>)}
       </div>
       <div className="mt-1 grid gap-1">
       {rows.map((row, rowIndex) => {
@@ -100,9 +98,8 @@ function DayCell({ cell, isExpanded, isTappable, onDayClick }: DayCellProps) {
 
   let className = 'relative flex h-[44px] flex-col items-center justify-center rounded-[var(--ui-radius-sm)] border-[length:var(--ui-border-sm)] text-[12px] transition-[transform,border-color,box-shadow] duration-150';
   const empty = !inSemester || (count === 0 && !isHoliday && !isExam && !isSpecialSaturday);
-  // A day with no college reads plainly, like a calendar app's: no box, a grey number, or red at the weekend.
-  const weekday = new Date(`${iso}T00:00:00Z`).getUTCDay();
-  if (empty) className += ` border-transparent bg-transparent ${weekday === 0 || weekday === 6 ? 'text-error' : 'text-muted'}`;
+  // A day with no college reads plainly, like a calendar app's: no box, a grey number. Red stays for absences.
+  if (empty) className += ' border-transparent bg-transparent text-muted';
   else if (isHoliday) className += ' bg-holiday-bg border-edge text-holiday-ink';
   else if (isExam) className += ' bg-exam-bg border-edge text-exam-ink';
   else if (isSpecialSaturday) className += ' bg-special-bg border-edge text-special-ink';
@@ -150,21 +147,21 @@ function DayCell({ cell, isExpanded, isTappable, onDayClick }: DayCellProps) {
 }
 
 /** "Upcoming" (hasn't happened) and "Not marked yet" (happened, portal hasn't marked it) are different states, so they get different labels. */
-function sessionStatus(session: PortalTimetableSession, todayIso: string): { label: string; className: string } {
+function sessionStatus(session: PortalTimetableSession, todayIso: string): { label: string; className: string; icon?: 'check' | 'cross' } {
   if (session.isSuspended) return { label: 'Suspended', className: 'border-edge text-muted' };
-  if (session.attended === true) return { label: '✓ Attended', className: 'border-present bg-present-bg text-present' };
-  if (session.attended === false) return { label: '✕ Bunked', className: 'border-amber bg-bunked-bg text-bunked-ink' };
+  if (session.attended === true) return { label: 'Attended', icon: 'check', className: 'border-present bg-present-bg text-present' };
+  if (session.attended === false) return { label: 'Bunked', icon: 'cross', className: 'border-amber bg-bunked-bg text-bunked-ink' };
   if (session.date >= todayIso) return { label: session.synthetic ? 'Upcoming · not on portal yet' : 'Upcoming', className: 'border-dashed border-edge text-muted' };
   return { label: session.synthetic ? 'Not on portal yet' : 'Not marked yet', className: 'border-edge text-muted' };
 }
 
 /** The tapped day's real timetable rows, straight from the portal. */
 function DayExpansion({ cell, sessions, todayIso, answerableKeys, onAnswer }: { cell: MonthCalendarData['dayCells'][number]; sessions: PortalTimetableSession[]; todayIso: string; answerableKeys?: ReadonlySet<string>; onAnswer?: (session: PortalTimetableSession, answer: Answer) => void }) {
-  const dayLabel = formatDay(cell.iso);
+  const dayLabel = formatWeekdayDay(cell.iso);
   return (
     <div className="my-1.5 rounded-[var(--ui-radius-sm)] border border-edge bg-paper p-3 shadow-[var(--shadow-hard-sm)] [animation:var(--animate-calendar-pop)]">
       <div className="mb-2 flex items-center justify-between">
-        <p className="m-0 font-term text-[12px] font-bold uppercase tracking-[.4px] text-black">{dayLabel}</p>
+        <p className="m-0 font-term text-[13px] font-bold text-black">{dayLabel}</p>
         {cell.count > 0 && <p className="m-0 font-term text-[12px] leading-[1.3] text-muted">{cell.count} period{cell.count !== 1 ? 's' : ''}</p>}
       </div>
       {cell.isHoliday && <p className="m-0 mb-2 font-term text-[12px] font-bold text-holiday-ink">{cell.holidayName ?? 'Holiday'}</p>}
@@ -176,23 +173,34 @@ function DayExpansion({ cell, sessions, todayIso, answerableKeys, onAnswer }: { 
           const answerable = !!onAnswer && !!answerableKeys?.has(answerKey(session));
           return (
             <div key={index} className="grid gap-1.5 border-t border-edge/60 pt-1.5 font-term text-[13px]">
-              {/* Fixed status column, so chips line up down the list whatever the subject name's length. */}
-              <div className="grid grid-cols-[1fr_auto] items-start gap-x-3">
-                <span>
-                  <span className="font-bold">{session.fromTime.slice(0, 5)}</span> · {session.subjectName}
-                  {session.periods.length > 1 ? ` (${session.periods.length} periods)` : ''}
-                  {session.groupName ? ` · ${session.groupName}` : ''}
+              {/* Fixed status column, so chips line up down the list whatever the subject name's length.
+                  Below 400px the chip drops under the name instead, so long names don't stack four lines deep. */}
+              <div className="grid grid-cols-[3rem_1fr] items-start gap-x-2 gap-y-1 min-[400px]:grid-cols-[3rem_1fr_auto]">
+                <span className="font-bold tabular-nums">{session.fromTime.slice(0, 5)}</span>
+                <span className="min-w-0">
+                  {session.subjectName}
+                  {(session.periods.length > 1 || session.groupName) && (
+                    <span className="block text-[12px] text-muted">
+                      {[session.periods.length > 1 ? `${session.periods.length} periods` : null, session.groupName].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
                 </span>
-                {!answerable && <span className={`whitespace-nowrap rounded-full border px-2 py-px text-[12px] font-bold ${status.className}`}>{status.label}</span>}
+                {!answerable && (
+                  <span className={`col-start-2 inline-flex items-center gap-1 justify-self-start whitespace-nowrap rounded-full border px-2 py-px text-[12px] font-bold min-[400px]:col-start-auto ${status.className}`}>
+                    {status.icon === 'check' && <CheckIcon size={10} />}
+                    {status.icon === 'cross' && <CrossIcon size={10} />}
+                    {status.label}
+                  </span>
+                )}
               </div>
               {answerable && (
                 <div role="group" aria-label={`Did you attend ${session.subjectName}?`} className="grid grid-cols-2 gap-1.5">
-                  <span className="col-span-2 text-[12px] text-muted">The portal hasn&rsquo;t marked this yet. Did you attend?</span>
-                  <button type="button" aria-pressed={session.attended === true} onClick={() => onAnswer(session, 'attended')} className={`chip whitespace-nowrap ${session.attended === true ? '!border-present !bg-present-bg !text-present' : ''}`}>
-                    {session.attended === true ? '✓ ' : ''}Attended
+                  <span className="col-span-2 text-[12px] text-muted">Not marked yet. Did you attend?</span>
+                  <button type="button" aria-pressed={session.attended === true} onClick={() => onAnswer(session, 'attended')} className={`chip inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${session.attended === true ? '!border-present !bg-present-bg !text-present' : ''}`}>
+                    {session.attended === true && <CheckIcon size={12} />}Attended
                   </button>
-                  <button type="button" aria-pressed={session.attended === false} onClick={() => onAnswer(session, 'bunked')} className={`chip whitespace-nowrap ${session.attended === false ? '!border-amber !bg-bunked-bg !text-bunked-ink' : ''}`}>
-                    {session.attended === false ? '✕ ' : ''}Bunked
+                  <button type="button" aria-pressed={session.attended === false} onClick={() => onAnswer(session, 'bunked')} className={`chip inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${session.attended === false ? '!border-amber !bg-bunked-bg !text-bunked-ink' : ''}`}>
+                    {session.attended === false && <CrossIcon size={12} />}Bunked
                   </button>
                 </div>
               )}
@@ -207,20 +215,16 @@ function DayExpansion({ cell, sessions, todayIso, answerableKeys, onAnswer }: { 
 
 export function CalendarLegend() {
   const item = 'inline-flex items-center gap-1.5';
-  const tile = 'inline-grid size-[16px] place-items-center rounded-[3px] border border-edge font-term text-[9px] leading-none font-extrabold';
+  const tile = 'inline-grid size-[18px] place-items-center rounded-[3px] border border-edge font-term text-[11px] leading-none font-extrabold';
   return (
-    <div className="mt-4 grid gap-2 font-term text-[13px] font-bold text-muted">
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
+    <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2 font-term text-[12px] font-bold text-muted">
         <span className={item}><AttendanceMark kind="attended" /> Attended</span>
         <span className={item}><AttendanceMark kind="bunked" /> Bunked a period</span>
         <span className={item}><AttendanceMark kind="absent" /> Absent all day</span>
-      </div>
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
         <span className={item}><span aria-hidden="true" className={`${tile} bg-holiday-bg text-holiday-ink`}>H</span> Holiday</span>
         <span className={item}><span aria-hidden="true" className={`${tile} bg-exam-bg text-exam-ink`}>E</span> Exam</span>
         <span className={item}><span aria-hidden="true" className={`${tile} bg-special-bg text-special-ink`}>W</span> Working Saturday</span>
-        <span className={item}><span aria-hidden="true" className="inline-grid size-[16px] place-items-center rounded-[3px] border border-dashed border-amber text-[11px] leading-none text-bunked-ink">?</span> Needs your answer</span>
-      </div>
+        <span className={item}><span aria-hidden="true" className="inline-grid size-[18px] place-items-center rounded-[3px] border border-dashed border-amber text-[11px] leading-none text-bunked-ink">?</span> Needs your answer</span>
     </div>
   );
 }

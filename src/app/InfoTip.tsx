@@ -5,11 +5,13 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 /** Nudges an opened popover left (or right) so it never runs past the screen edge. */
 function keepOnScreen(element: HTMLElement | null) {
   if (!element) return;
-  element.style.transform = '';
+  element.style.left = '';
   const { left, right } = element.getBoundingClientRect();
   const margin = 16;
-  const overflowRight = right - (window.innerWidth - margin);
-  if (overflowRight > 0) element.style.transform = `translateX(${-Math.min(overflowRight, left - margin)}px)`;
+  // clientWidth, not innerWidth: on phones innerWidth grows to fit whatever overflows, this tip included.
+  const overflowRight = right - (document.documentElement.clientWidth - margin);
+  // Moves the box itself (not a transform), so a phone never counts the unshifted box as page width and lets the page scroll sideways.
+  if (overflowRight > 0) element.style.left = `${-Math.min(overflowRight, left - margin)}px`;
 }
 
 /**
@@ -42,7 +44,7 @@ export function InfoTip({ label, anchor = 'self', children }: { label: string; /
         aria-controls={id}
         onClick={() => setOpen((value) => !value)}
         // Looks 16px but the tap area extends 10px past it on every side, so it stays easy to hit.
-        className={`relative inline-grid size-4 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:text-link ${open ? 'text-link' : 'text-muted'}`}
+        className={`relative inline-grid size-4 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 transition-colors before:absolute before:-inset-3.5 before:content-[''] hover:text-link ${open ? 'text-link' : 'text-muted'}`}
       >
         <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" aria-hidden="true">
           <circle cx="8" cy="8" r="6.6" />

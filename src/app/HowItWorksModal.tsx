@@ -7,67 +7,67 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: 'What dontbunk does',
     body: [
-      'It reads your attendance and timetable from the college portal (CampX) and tells you how many periods you can still bunk and finish the semester at 75%, the college minimum. It is a calculator on top of the portal; the portal itself is always the final word.',
+      'It reads your attendance and timetable from CampX and tells you how many periods you can bunk and still finish the semester at 75%, the college minimum. CampX is always the final word.',
     ],
   },
   {
     title: 'Signing in and your password',
     body: [
-      'You sign in once with your roll number and CampX password. The password is sent over HTTPS through dontbunk’s server to CampX, only to get a sign-in token. It is never logged or saved in a database.',
-      'To keep you signed in, dontbunk keeps the portal’s sign-in token in a cookie on this device only. Every time you open the page it fetches fresh data. CampX ends each sign-in after about a day, so with Keep me signed in ticked (the default) your roll number and password are also kept on this device, encrypted, and dontbunk signs you back in. Untick it on a shared computer. Log out revokes that token at the portal and removes the cookies, your saved password and your saved answers from this device.',
+      'Your password goes over HTTPS through dontbunk’s server to CampX, only to get a sign-in token. It’s never logged or saved in a database.',
+      'The token stays in a cookie on this device, and each visit fetches fresh data. CampX ends a sign-in after about a day, so with Keep me signed in ticked your roll number and password are also kept here, encrypted, to sign you back in. Untick it on a shared computer. Log out revokes the token and clears the cookies, saved password and answers from this device.',
       'Accounts with two-step verification (MFA) turned on aren’t supported yet.',
     ],
   },
   {
     title: 'Where the numbers come from',
     body: [
-      'Periods held and attended are the portal’s own counts for your current semester. Periods still to come are read from your own timetable on the portal, so labs count as the number of periods they are worth.',
-      'When your class splits into batches for labs, dontbunk keeps only the lab that belongs to your batch (found from the classes the portal has already marked for you).',
+      'Periods held and attended are the portal’s own counts for this semester. Periods to come are read from your timetable, so a lab counts as the periods it takes.',
+      'When your class splits into batches for labs, only your batch’s lab is counted (worked out from the classes already marked for you).',
     ],
   },
   {
     title: 'Periods that aren’t marked yet',
     body: [
-      'Teachers don’t always mark attendance straight away. If a period that already ended is still unmarked on the portal, dontbunk asks whether you attended it. Answering is required: your result stays locked until every one is answered, so the number is exact. After that the list folds into one line, and you can still change an answer. Answers are saved on this device and disappear once the portal marks the period.',
-      'Classes that ended today appear in that list once they finish. Classes still to come today are not counted until tomorrow.',
+      'If a period that already ended is still unmarked, dontbunk asks whether you attended. Your result unlocks once every one is answered. Answers stay on this device and are dropped once the portal marks the period.',
+      'Today’s classes join the list as they end.',
     ],
   },
   {
     title: 'The bunk budget',
     body: [
-      'Attending every remaining period raises your attendance; each period you bunk lowers it. The big number is how many periods you can bunk and still end the semester at or above 75%. The line under it is where you would land if you used all of them. A double period (like a lab) counts as 2.',
-      'Below 75%, the big number becomes how many classes in a row you need to attend to get back to it.',
+      'The big number is how many periods you can bunk and still finish at or above 75%. The line under it is where you’d land if you used them all. A double period counts as 2.',
+      'Below 75%, it shows how many periods in a row get you back, and by when. If 75% is out of reach, it shows the best you can finish at.',
     ],
   },
   {
     title: 'Safe, Careful, Tight, Danger',
     body: [
-      'Like everything else, this label is measured against 75%. Safe means you can bunk and stay above 75%. Careful means you are at the line or recovery is easy. Tight means recovering to 75% would take most of the classes left. Danger means 75% is nearly or fully out of reach.',
+      'Safe: you can bunk and stay above 75%. Careful: you’re at the line, or recovery is easy. Tight: getting back to 75% takes most of the periods left. Danger: 75% is nearly or fully out of reach.',
     ],
   },
   {
-    title: 'Days you can miss',
+    title: 'Full days off',
     body: [
-      'This is a range because it depends on which days you skip. Skipping your longest days first uses the budget fastest (the lower number); skipping your shortest days first stretches it (the higher number). Tap the i beside it to see your own longest and shortest days.',
+      'A range, because days differ in length. Skipping your longest days uses the budget fastest (the low number); skipping your shortest stretches it (the high number). Tap the i beside it for your own days.',
     ],
   },
   {
     title: 'Exams, holidays and special Saturdays',
     body: [
-      'Exam periods are compulsory. They count toward your percentage but are not counted in “periods left”, “days you can miss” or bunks per week.',
-      'The portal can take a few days to show a holiday, a special Saturday or the next exam’s dates. dontbunk adds these from its own calendar until the portal catches up; once the portal shows them, the portal’s version is used. A “Heads up” note tells you when this has happened.',
+      'Exam periods count toward your percentage but can’t be bunked, so they’re left out of periods left, full days off and bunks per week.',
+      'When the portal is slow to show a holiday, special Saturday or exam dates, dontbunk adds them from its own calendar until it catches up. A Heads up note says when.',
     ],
   },
   {
     title: 'Reading the calendar',
     body: [
-      'The mark in the corner is your attendance: a green tick means you attended every period, an amber half circle means you bunked at least one, and a red cross means you were absent all day. A dashed amber outline with a “?” means a class that day still needs your answer. Holidays, exam days and working Saturdays are tinted and labelled H, E and W. Tap a day to see each class; holidays show their name. “Today” jumps back to this month.',
+      'The corner mark is your attendance: a green tick, every period attended; an amber half circle, at least one bunked; a red cross, absent all day. A dashed “?” needs your answer. H, E and W mark holidays, exams and working Saturdays. Tap a day to see its classes.',
     ],
   },
   {
     title: 'If a number looks wrong',
     body: [
-      'Compare it with what CampX shows. If they differ, trust CampX.',
+      'If it differs from CampX, trust CampX.',
     ],
   },
 ];
@@ -85,7 +85,7 @@ export function HowItWorks() {
       >
         <span aria-hidden="true" className="grid size-5 place-items-center rounded-full border border-current text-[12px] leading-none">?</span>
         <span className="hidden min-[400px]:inline">How it works</span>
-        <span className="sr-only min-[400px]:hidden">How it works</span>
+        <span className="min-[400px]:hidden">Help</span>
       </button>
 
       <dialog
@@ -99,15 +99,21 @@ export function HowItWorks() {
           <h2 id="how-it-works-title" className="heading m-0 text-[22px] leading-none">How it works</h2>
           <button type="button" onClick={() => dialog.current?.close()} className="chip" aria-label="Close how it works">Close</button>
         </div>
-        <div className="grid gap-5 px-5 py-5">
-          {SECTIONS.map((section) => (
-            <section key={section.title}>
-              <h3 className="heading m-0 mb-1.5 text-[16px]">{section.title}</h3>
-              <div className="grid gap-2 text-[15px] leading-[1.6] text-muted">
-                {section.body.map((paragraph) => <p key={paragraph} className="m-0">{paragraph}</p>)}
-              </div>
-            </section>
-          ))}
+        <div className="grid gap-4 px-5 py-5">
+          {/* The first section is the short answer; the rest open one at a time. */}
+          <div className="grid gap-2 text-[16px] leading-[1.6]">
+            {SECTIONS[0].body.map((paragraph) => <p key={paragraph} className="m-0">{paragraph}</p>)}
+          </div>
+          <div className="grid border-t border-edge">
+            {SECTIONS.slice(1).map((section) => (
+              <details key={section.title} className="border-b border-edge">
+                <summary className="heading flex min-h-11 cursor-pointer items-center py-2 text-[16px]">{section.title}</summary>
+                <div className="grid gap-2 pb-3 text-[15px] leading-[1.6] text-muted">
+                  {section.body.map((paragraph) => <p key={paragraph} className="m-0">{paragraph}</p>)}
+                </div>
+              </details>
+            ))}
+          </div>
           <MadeBy />
         </div>
       </dialog>

@@ -27,10 +27,14 @@ export function LoginCard({ formAction, pending, error, timings, notice, canReme
     const password = String(form.get('password') ?? '');
     const next: FieldErrors = {};
     if (!roll) next.rollNumber = 'Enter your roll number.';
-    else if (!ROLL_NUMBER.test(roll)) next.rollNumber = 'That doesn’t look like a roll number. It’s 10 characters, like 24261A05A1.';
+    else if (!ROLL_NUMBER.test(roll)) next.rollNumber = 'Roll numbers are 10 characters, like 24261A05A1.';
     if (!password) next.password = 'Enter your CampX password.';
     setErrors(next);
-    if (next.rollNumber || next.password) event.preventDefault();
+    if (next.rollNumber || next.password) {
+      event.preventDefault();
+      // Take the student straight to the first thing to fix; its message is read out with the field.
+      event.currentTarget.querySelector<HTMLInputElement>(next.rollNumber ? '#rollNumber' : '#password')?.focus();
+    }
   };
 
   return (
@@ -40,20 +44,18 @@ export function LoginCard({ formAction, pending, error, timings, notice, canReme
           {notice}
         </p>
       )}
-      <p className="eyebrow-text m-0 mb-1 text-[12px] text-teal">CampX sign-in</p>
       <h1 className="heading m-0 mb-2 text-[26px] leading-[1.05]">Can I bunk?</h1>
       <p className="m-0 mb-5 text-[15px] leading-[1.5] text-muted">
-        <span aria-hidden="true">🔒 </span>
-        Sign in with your CampX details. CampX signs you out after about a day. Keep me signed in is ticked for you; untick it on a shared computer.{' '}
-        <button type="button" onClick={() => why.current?.showModal()} className="cursor-pointer border-0 bg-transparent p-0 font-bold text-link underline underline-offset-2">
-          Why we need this?
+        Sign in with your CampX roll number and password.{' '}
+        <button type="button" onClick={() => why.current?.showModal()} className="inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 align-middle font-bold text-link underline underline-offset-2">
+          Why does dontbunk need this?
         </button>
       </p>
 
       <form action={formAction} onSubmit={onSubmit} noValidate className="grid gap-4">
         <div className="grid gap-1.5 text-[14px] font-bold text-black">
           <label htmlFor="rollNumber">Roll number</label>
-          <span id="rollNumberHint" className="-mt-1 font-term text-[13px] font-normal text-muted">e.g. 24261A05A1 · letters are capitalised for you</span>
+          <span id="rollNumberHint" className="-mt-1 font-term text-[13px] font-normal text-muted">e.g. 24261A05A1</span>
           <input
             id="rollNumber"
             aria-describedby={errors.rollNumber ? 'rollNumberHint rollNumberError' : 'rollNumberHint'}
@@ -70,7 +72,7 @@ export function LoginCard({ formAction, pending, error, timings, notice, canReme
             }}
             className={`field ${errors.rollNumber ? 'input-error' : ''}`}
           />
-          {errors.rollNumber && <span id="rollNumberError" role="alert" className="animate-rise font-term text-[13px] text-error">{errors.rollNumber}</span>}
+          {errors.rollNumber && <span id="rollNumberError" className="animate-rise font-term text-[13px] text-error">{errors.rollNumber}</span>}
         </div>
         <div className="grid gap-1.5 text-[14px] font-bold text-black">
           <label htmlFor="password">CampX password</label>
@@ -96,7 +98,7 @@ export function LoginCard({ formAction, pending, error, timings, notice, canReme
               {showPassword ? 'Hide' : 'Show'}
             </button>
           </div>
-          {errors.password && <span id="passwordError" role="alert" className="animate-rise font-term text-[13px] text-error">{errors.password}</span>}
+          {errors.password && <span id="passwordError" className="animate-rise font-term text-[13px] text-error">{errors.password}</span>}
         </div>
 
         {canRemember && (
@@ -104,7 +106,7 @@ export function LoginCard({ formAction, pending, error, timings, notice, canReme
             <input type="checkbox" name="remember" value="1" defaultChecked aria-describedby="rememberHint" className="mt-0.5 size-4 shrink-0 accent-teal" />
             <span>
               <span className="font-bold text-black">Keep me signed in</span>
-              <span id="rememberHint" className="block text-muted">dontbunk keeps your password, encrypted, on this device and signs you back in when CampX signs you out. Untick this on a shared or college computer.</span>
+              <span id="rememberHint" className="block text-muted">Keeps your password encrypted on this device to sign you back in. Untick on a shared computer.</span>
             </span>
           </label>
         )}
@@ -137,14 +139,13 @@ export function LoginCard({ formAction, pending, error, timings, notice, canReme
         className="m-auto w-[min(420px,calc(100vw-32px))] rounded-[var(--ui-radius)] border-[length:var(--ui-border)] border-edge bg-paper p-0 text-black shadow-hard backdrop:bg-black/60"
       >
         <div className="grid gap-3 p-5 text-[15px] leading-[1.55]">
-          <h2 id="why-title" className="heading m-0 text-[20px]">Why we need your CampX password</h2>
-          <p className="m-0">Your attendance and timetable live on CampX, and CampX only shows them to a signed-in student. So dontbunk signs in as you, once.</p>
-          <p className="m-0">Your password is sent over HTTPS through dontbunk&rsquo;s server to CampX, just to get a sign-in token. It is never logged, and never saved in a database.</p>
-          <p className="m-0">That token is kept in a cookie on this device. CampX ends it after about a day.</p>
-          <p className="m-0">With Keep me signed in ticked (it is, unless you untick it), your roll number and password are also kept on this device, encrypted with a key only dontbunk&rsquo;s server has, so it can sign you back in. Anyone who gets that cookie and that key together could read your password, so untick it on any device that isn&rsquo;t yours.</p>
-          <p className="m-0">Log out revokes the token at CampX and clears everything dontbunk saved here, your password included.</p>
+          <h2 id="why-title" className="heading m-0 text-[20px]">Why dontbunk needs your CampX password</h2>
+          <p className="m-0">CampX only shows your attendance to a signed-in student, so dontbunk signs in as you.</p>
+          <p className="m-0">Your password goes over HTTPS through dontbunk&rsquo;s server to CampX, only to get a sign-in token. It&rsquo;s never logged or saved in a database. The token stays in a cookie on this device; CampX ends it after about a day.</p>
+          <p className="m-0">With Keep me signed in ticked, your roll number and password are also kept here, encrypted with a key only dontbunk&rsquo;s server has. Anyone with both that cookie and the key could read your password, so untick it on a device that isn&rsquo;t yours.</p>
+          <p className="m-0">Log out revokes the token at CampX and clears everything dontbunk saved here.</p>
           <p className="m-0 text-muted">dontbunk isn&rsquo;t run by CampX or your college. Accounts with two-step verification (MFA) aren&rsquo;t supported yet.</p>
-          <button type="button" onClick={() => why.current?.close()} className="chip justify-self-end">Got it</button>
+          <button type="button" onClick={() => why.current?.close()} className="chip justify-self-end">Close</button>
         </div>
       </dialog>
     </section>

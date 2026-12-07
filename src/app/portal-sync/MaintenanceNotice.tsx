@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { CAMPX_PORTAL_URL } from '@/lib/campx-url';
 
 const COPY = {
   'portal-changed': {
     title: 'dontbunk is being fixed',
-    body: 'CampX has changed something, so dontbunk can’t show a number you can trust right now. Rather than show you a wrong one, it’s switched off until it’s fixed.',
+    body: 'CampX changed something, so dontbunk can’t show a number you can trust. It’s off until it’s fixed.',
   },
   planned: {
     title: 'dontbunk will be back soon',
@@ -40,11 +41,13 @@ export function MaintenanceNotice({ reason = 'portal-changed' }: { reason?: keyo
       className="m-auto w-[min(440px,calc(100vw-32px))] rounded-[var(--ui-radius)] border-[length:var(--ui-border)] border-edge bg-paper p-0 text-black shadow-hard backdrop:bg-black/80"
     >
       <div role="alert" className="grid gap-3 p-5 text-[15px] leading-[1.55] phone:p-6">
-        <p className="eyebrow-text m-0 text-[12px] text-teal">Under maintenance</p>
         <h1 id="maintenance-title" className="heading m-0 text-[24px] leading-[1.05]">{COPY[reason].title}</h1>
         <p id="maintenance-body" className="m-0">{COPY[reason].body}</p>
-        <p className="m-0 text-muted">Check your attendance on CampX in the meantime, and try dontbunk again later.</p>
-        <button type="button" onClick={() => window.location.reload()} className="btn-calculate btn-calculate-hover">Try again</button>
+        <p className="m-0 text-muted">Your attendance is still on CampX. Check back later.</p>
+        <div className="grid gap-3 phone:grid-cols-2">
+          <a href={CAMPX_PORTAL_URL} target="_blank" rel="noopener noreferrer" className="btn-calculate btn-calculate-hover no-underline">Open CampX<span className="sr-only"> (opens in a new tab)</span></a>
+          <button type="button" onClick={() => window.location.reload()} className="chip inline-flex min-h-11 items-center justify-center">Try again</button>
+        </div>
       </div>
     </dialog>
   );
