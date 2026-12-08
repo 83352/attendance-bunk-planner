@@ -49,6 +49,8 @@ export type MonthDayCell = {
   attendance?: 'attended' | 'bunked' | 'absent';
   /** A period that already ended is waiting for the student to say whether they attended it. */
   needsAnswer?: boolean;
+  /** Periods the student has planned to bunk that day, from the calendar. */
+  plannedBunks?: number;
 };
 
 export type MonthCalendarData = {

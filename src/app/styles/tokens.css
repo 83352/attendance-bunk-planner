@@ -2,9 +2,24 @@
 
 /* ===========================================================================
    dontbunk's design system: one CSS-first theme, light and dark.
-   Light is cream paper and black ink; dark follows prefers-color-scheme with
-   the same job for every colour (see DESIGN.md). Utilities read from here.
+   Light is cream paper and black ink; dark follows the system's scheme (or the
+   header's switch) with the same job for every colour (see DESIGN.md).
+   Utilities read from here.
 =========================================================================== */
+
+/* Dark: the system's scheme, unless <html data-scheme> says otherwise: the student's pick from the header's
+   switch (src/lib/scheme.ts, set before the first paint) or the /dev/states preview's scheme=light.
+   Used for the palette below and by dark: utilities alike. */
+@custom-variant dark {
+  &:where([data-scheme="dark"], [data-scheme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(:where([data-scheme="light"], [data-scheme="light"] *)) {
+      @slot;
+    }
+  }
+}
 
 @theme {
   /* Only this palette exists: an off-palette class (text-black, bg-white,
@@ -156,9 +171,8 @@
 
 /* Dark: the same job for every colour, contrast-checked (text 4.5:1 and up, marks 3:1 and up).
    Lime, orange and the tier bands keep their light values; they carry their own ink. */
-@media (prefers-color-scheme: dark) {
-  /* data-scheme="light" on <html> keeps the light palette (the /dev/states preview's scheme=light). */
-  :root:not([data-scheme="light"]) {
+:root {
+  @variant dark {
     --color-ground: #121110;
     --color-panel: #1b1a17;
     --color-field: #23211d;
@@ -196,6 +210,7 @@
     interpolate-size: allow-keywords;
   }
   :root[data-scheme="light"] { color-scheme: light; }
+  :root[data-scheme="dark"] { color-scheme: dark; }
   html {
     background: var(--color-ground);
     scrollbar-color: color-mix(in srgb, var(--color-ink) 38%, transparent) transparent;
@@ -620,6 +635,9 @@ input:user-invalid:not([data-managed-validation]) { border-color: var(--color-er
    every question already has an answer, and the answered view's stand-ins show in place of the questions. */
 :not([data-kept-answers]) > [data-until-read="kept"],
 [data-kept-answers] > [data-until-read="questions"] { display: none; }
+/* Saved plans, the same way: a planned bunk ahead changes the number, so its stand-in shows until the plan is read. */
+:not([data-kept-plans]) > [data-until-read="planned"],
+[data-kept-plans] > [data-until-read="unplanned"] { display: none; }
 
 /* Reduced motion: nothing slides, scales, bounces or loops. What arrives fades in, state changes
    are instant, loading shows as a steady pulse of tint, and numbers land on their value at once. */

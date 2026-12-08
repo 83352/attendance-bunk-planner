@@ -1,6 +1,6 @@
-import type { CalculationRequest } from '@/domain/attendance/types';
+import type { CalculationRequest, FuturePeriod } from '@/domain/attendance/types';
 import { currentIstDate, datesBetween, dateInRange } from '@/domain/schedule/calendar';
-import type { DatedPeriod, ExamPeriod, Weekday } from '@/domain/schedule/types';
+import type { ExamPeriod, Weekday } from '@/domain/schedule/types';
 import { formatDay } from '../format-date';
 import { answerKey, type SavedAnswers } from './saved-answers';
 import type { CalendarOverrides } from './calendar-overrides';
@@ -121,10 +121,23 @@ export function pastOverridesFromAnswers(sessions: PortalTimetableSession[], ans
 }
 
 /**
+ * Classes the student can plan to bunk from the calendar: after today (today isn't final yet), not
+ * suspended, and not on an exam day, where nothing can be bunked. Pass the already patched timetable.
+ */
+export function plannableSessions(patched: PortalTimetableSession[], now: Date, overrides: CalendarOverrides | null = null): PortalTimetableSession[] {
+  const today = currentIstDate(now);
+  const exams = examsFor(overrides);
+  return patched.filter(
+    (session) => session.date > today && !session.isSuspended && !exams.some((exam) => dateInRange(session.date, exam.start, exam.end)),
+  );
+}
+
+/**
  * Builds the engine's input straight from synced portal data. The held and
  * attended counts are the portal's own (never its rounded percentage), plus the
  * student's answers to `findUngradedPastSessions`; pass `{ attended: 0, bunked: 0 }`
  * if there's nothing to ask. Today's sessions are left out: today isn't final yet.
+ * `plannedBunks` holds the answerKeys of classes the student plans to bunk; their periods are flagged.
  */
 export function buildCalculationInput(
   data: PortalSyncResult,
@@ -132,14 +145,16 @@ export function buildCalculationInput(
   pastOverrides: PastOverrides,
   now: Date,
   overrides: CalendarOverrides | null = null,
+  plannedBunks: ReadonlySet<string> = new Set(),
 ): CalculationRequest {
   const today = currentIstDate(now);
 
-  const futurePeriods: DatedPeriod[] = [];
+  const futurePeriods: FuturePeriod[] = [];
   for (const session of patchedTimetable(data, overrides, now)) {
     if (session.date <= today || session.isSuspended) continue;
     const weekday = weekdayOf(session.date);
-    for (let index = 0; index < session.periods.length; index++) futurePeriods.push({ date: session.date, weekday });
+    const plannedBunk = plannedBunks.has(answerKey(session));
+    for (let index = 0; index < session.periods.length; index++) futurePeriods.push(plannedBunk ? { date: session.date, weekday, plannedBunk } : { date: session.date, weekday });
   }
 
   return {

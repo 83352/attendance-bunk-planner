@@ -68,7 +68,7 @@ function istClock(ms: number): string {
 const COUNT_AFTER_LIFT_MS = 140;
 
 /** The headline answer plus the numbers behind it. Everything is measured against 75%, the college minimum. */
-export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restored = false }: {
+export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restored = false, untilRead }: {
   result: AttendanceResult;
   tier: Tier;
   /** When CampX was read, for the "Updated" stamp. */
@@ -77,6 +77,8 @@ export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restor
   arrivalDelayMs?: number;
   /** Read on load from answers saved on an earlier visit, not unlocked by an answer just given. */
   restored?: boolean;
+  /** Marks it as the first paint's result without the saved plan: hidden while a plan waits to be read (see SyncedResult). */
+  untilRead?: 'unplanned';
 }) {
   // Shown as is on a page that loads with it; lifts in, numbers counting, when it arrives later.
   // Read from saved answers on load, it takes its skeleton's place with a quick fade, numbers already set.
@@ -86,10 +88,13 @@ export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restor
   const target = result.targetPercentage;
   const recovery = result.recoveryToTarget;
   // Below 75% there are two cases: a run of periods gets you back, or nothing does this semester.
+  // A plan that would finish below 75% comes first: that's what the student needs to hear.
+  const planned = result.plannedBunks;
+  const over = result.planOverBudgetBy;
   const unreachable = !recovery.reachable;
   const needsRecovery = unreachable || (recovery.periodsRequired ?? 0) > 0;
-  const mode = unreachable ? 'unreachable' : needsRecovery ? 'recovery' : 'budget';
-  const headline = mode === 'unreachable' ? recovery.bestAchievablePercentage : mode === 'recovery' ? (recovery.periodsRequired ?? 0) : result.maximumBunks;
+  const mode = over > 0 ? 'over' : unreachable ? 'unreachable' : needsRecovery ? 'recovery' : 'budget';
+  const headline = mode === 'over' ? over : mode === 'unreachable' ? recovery.bestAchievablePercentage : mode === 'recovery' ? (recovery.periodsRequired ?? 0) : result.maximumBunks;
   const shownHeadline = useCountUp(headline, count);
   const { min, max } = result.fullDaysRange;
   const backBy = recovery.completesOn ? formatWeekdayDay(recovery.completesOn) : null;
@@ -97,24 +102,35 @@ export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restor
   // A date doesn't fit a quarter of the card at full size, so with one the stats stay two by two.
   const dateValue = mode === 'recovery' && backBy !== null;
 
-  const title = mode === 'unreachable' ? 'Best you can finish' : mode === 'recovery' ? `Get back to ${target}%` : 'Your bunk budget';
+  const title = mode === 'over' ? 'Over your bunk budget' : mode === 'unreachable' ? 'Best you can finish' : mode === 'recovery' ? `Get back to ${target}%` : 'Your bunk budget';
+  const asPlanned = result.finalPercentageAsPlanned.toFixed(2);
   const shown = mode === 'unreachable' ? `${shownHeadline.toFixed(2)}%` : String(Math.round(shownHeadline));
   const finalHeadline = mode === 'unreachable' ? `${headline.toFixed(2)}%` : String(headline);
-  const explanation = mode === 'unreachable'
-    ? <>{target}% is out of reach this semester. Attend every period left and you finish at {recovery.bestAchievablePercentage.toFixed(2)}%.</>
-    : mode === 'recovery'
-      ? <>periods in a row to get back to {target}%{backBy ? <> &middot; that&rsquo;s {days} college {days === 1 ? 'day' : 'days'}, back by {backBy}</> : null}</>
-      : <>periods you can bunk and still finish at {result.finalPercentageAtMaximumBunks.toFixed(2)}%</>;
+  const explanation = mode === 'over'
+    ? <>planned {over === 1 ? 'bunk' : 'bunks'} over your budget. As planned, you finish at {asPlanned}%.</>
+    : mode === 'unreachable'
+      ? <>{target}% is out of reach this semester. Attend every period {planned > 0 ? 'you haven’t planned to bunk' : 'left'} and you finish at {recovery.bestAchievablePercentage.toFixed(2)}%.</>
+      : mode === 'recovery'
+        ? planned > 0
+          ? <>periods to attend, apart from your {planned} planned {planned === 1 ? 'bunk' : 'bunks'}, to get back to {target}%{backBy ? <> &middot; back by {backBy}</> : null}</>
+          : <>periods in a row to get back to {target}%{backBy ? <> &middot; that&rsquo;s {days} college {days === 1 ? 'day' : 'days'}, back by {backBy}</> : null}</>
+        : planned > 0
+          ? <>more periods you can bunk after your {planned} planned, and still finish at {result.finalPercentageAtMaximumBunks.toFixed(2)}%</>
+          : <>periods you can bunk and still finish at {result.finalPercentageAtMaximumBunks.toFixed(2)}%</>;
   // One plain sentence for screen readers, with the final numbers rather than the counting-up ones.
-  const spoken = mode === 'unreachable'
-    ? `${target}% is out of reach this semester. The best you can finish at is ${finalHeadline}. You're at ${result.currentPercentage.toFixed(2)}% now.`
-    : mode === 'recovery'
-      ? `Attend ${headline} periods in a row to get back to ${target}%${backBy ? `, back by ${backBy}` : ''}. You're at ${result.currentPercentage.toFixed(2)}% now.`
-      : `You can bunk ${headline} periods and still finish at ${result.finalPercentageAtMaximumBunks.toFixed(2)}%. You're at ${result.currentPercentage.toFixed(2)}% now.`;
+  const plannedPhrase = `${planned} planned ${planned === 1 ? 'bunk' : 'bunks'}`;
+  const spoken = (mode === 'over'
+    ? `Your ${plannedPhrase} are ${over} over your bunk budget. As planned, you finish at ${asPlanned}%.`
+    : mode === 'unreachable'
+      ? `${target}% is out of reach this semester. The best you can finish at is ${finalHeadline}.`
+      : mode === 'recovery'
+        ? `Attend ${headline} periods${planned > 0 ? `, apart from your ${plannedPhrase},` : ' in a row'} to get back to ${target}%${backBy ? `, back by ${backBy}` : ''}.`
+        : `You can bunk ${headline}${planned > 0 ? ` more periods after your ${plannedPhrase}` : ' periods'} and still finish at ${result.finalPercentageAtMaximumBunks.toFixed(2)}%.`)
+    + ` You're at ${result.currentPercentage.toFixed(2)}% now.`;
   const valueClass = dateValue ? STAT_VALUE_WITH_DATE : undefined;
   // The band glows when an answer changes the result under it, never when the card first shows:
   // on page load nothing has changed, and on arrival the lift already carries the moment.
-  const bandKey = `${tier}-${headline}`;
+  const bandKey = `${tier}-${mode}-${headline}`;
   const [restingBand, setRestingBand] = useState<string | null>(bandKey);
   if (restingBand !== null && restingBand !== bandKey) setRestingBand(null);
 
@@ -125,6 +141,7 @@ export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restor
     // animate-lift: arriving after the page is up, it comes in flat and lifts onto its shadow.
     <section
       aria-labelledby="result-heading"
+      data-until-read={untilRead}
       className={`frame @container relative z-10 mb-1 ${arrived ? 'animate-lift' : restoredAtMount ? 'animate-appear' : ''}`}
       style={arrived && arrivalDelayMs ? { animationDelay: `${arrivalDelayMs}ms` } : undefined}
     >
@@ -149,7 +166,7 @@ export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restor
           <p aria-hidden="true" className="max-w-[21em] flex-[1_1_150px] text-[17.5px] leading-[1.28] font-bold tracking-[-.01em] text-balance">{explanation}</p>
         </div>
         <p className="mt-3.5 text-[14px] leading-[1.4]">
-          <Phrases parts={[<>You&rsquo;re at <strong className="font-bold">{result.currentPercentage.toFixed(2)}%</strong> now</>, `${target}% needed`]} />
+          <Phrases parts={[<>You&rsquo;re at <strong className="font-bold">{result.currentPercentage.toFixed(2)}%</strong> now</>, `${target}% needed`, mode !== 'over' && planned > 0 && plannedPhrase]} />
         </p>
         <p className="mt-[5px] font-mono text-[12px] leading-[1.4] font-medium text-muted">Updated {istClock(fetchedAt)} from CampX</p>
       </div>
@@ -172,9 +189,15 @@ export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restor
             <Stat label="Bunks per week" value={<Count value={result.periodsPerWeek} decimals={1} count={count} />} note="on average" />
           </>
         )}
+        {mode === 'over' && (
+          <>
+            <Stat label="Planned bunks" value={<Count value={planned} count={count} />} note={`on ${result.plannedBunkDays} ${result.plannedBunkDays === 1 ? 'day' : 'days'}`} />
+            <Stat label="Finish as planned" value={<><Count value={result.finalPercentageAsPlanned} decimals={2} count={count} />%</>} note="attending the rest" />
+          </>
+        )}
         {mode === 'recovery' && (
           <>
-            <Stat label={`Back at ${target}% by`} value={backBy ?? '—'} note={`${days} college ${days === 1 ? 'day' : 'days'} in a row`} valueClass={valueClass} />
+            <Stat label={`Back at ${target}% by`} value={backBy ?? '—'} note={`${days} college ${days === 1 ? 'day' : 'days'}${planned > 0 ? '' : ' in a row'}`} valueClass={valueClass} />
             <Stat label="Attend all, finish at" value={<><Count value={recovery.bestAchievablePercentage} decimals={2} count={count} />%</>} note="if you miss nothing" valueClass={valueClass} />
           </>
         )}

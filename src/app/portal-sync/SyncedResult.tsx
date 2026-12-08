@@ -5,7 +5,21 @@ import { currentIstDate } from '@/domain/schedule/calendar';
 import { calculateAttendance } from '@/domain/attendance/engine';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import type { PortalSyncResult, PortalTimetableSession } from '@/lib/portal/campx-client';
-import { answerKey, keptAnswersScript, parseAnswers, pruneAnswers, readRawAnswers, saveAnswer, subscribeSaved, type Answer } from '@/lib/portal/saved-answers';
+import {
+  answerKey,
+  clearPlans,
+  keptAnswersScript,
+  keptPlansScript,
+  parseAnswers,
+  parsePlans,
+  pruneAnswers,
+  readRawAnswers,
+  readRawPlans,
+  saveAnswer,
+  savePlans,
+  subscribeSaved,
+  type Answer,
+} from '@/lib/portal/saved-answers';
 import {
   buildCalculationInput,
   describeActivePatches,
@@ -13,7 +27,9 @@ import {
   hasUnscheduledExamGap,
   pastOverridesFromAnswers,
   patchedTimetable,
+  plannableSessions,
 } from '@/lib/portal/to-calculation-input';
+import { formatWeekdayDay } from '@/lib/format-date';
 import { SHOW_DATA_CHECK } from '@/lib/data-check';
 import { useArrivedLater, useHydrated } from '@/lib/use-arrived-later';
 import { useCountUp } from '@/lib/use-count-up';
@@ -62,6 +78,24 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
   const rawAnswers = useSyncExternalStore(subscribeSaved, readRawAnswers, () => null);
   const answers = useMemo(() => pruneAnswers(parseAnswers(rawAnswers), ungraded.map(answerKey)), [rawAnswers, ungraded]);
 
+  // Bunks planned from the calendar, read the same way. Only classes still ahead count: a planned day
+  // that has come and gone drops out by itself.
+  const rawPlans = useSyncExternalStore(subscribeSaved, readRawPlans, () => null);
+  const plannable = useMemo(() => plannableSessions(patched, now, overrides), [patched, now, overrides]);
+  const plannableKeys = useMemo(() => new Set(plannable.map(answerKey)), [plannable]);
+  const plannedKeys = useMemo(() => new Set(parsePlans(rawPlans).filter((key) => plannableKeys.has(key))), [rawPlans, plannableKeys]);
+  const plannedByDate = useMemo(() => {
+    const byDate = new Map<string, number>();
+    for (const session of plannable) {
+      if (plannedKeys.has(answerKey(session))) byDate.set(session.date, (byDate.get(session.date) ?? 0) + session.periods.length);
+    }
+    return byDate;
+  }, [plannable, plannedKeys]);
+  // Whether a saved plan was there when the page became interactive. The first paint's result is worked out
+  // without it (the server can't read it), so with one the card is drawn again, fading in with the plan counted.
+  const [planRead, setPlanRead] = useState<'pending' | 'none' | 'some'>('pending');
+  if (hydrated && planRead === 'pending') setPlanRead(plannedKeys.size > 0 ? 'some' : 'none');
+
   const answeredCount = ungraded.filter((session) => answers[answerKey(session)]).length;
   const allAnswered = answeredCount === ungraded.length;
   // Saved answers are read only once the page is interactive, so until then it's drawn both ways: an inline
@@ -77,9 +111,22 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
   // are none). Answers are counted in periods, so a double period counts twice.
   const { result, tier } = useMemo(() => {
     if (!allAnswered) return { result: null, tier: null };
-    const atTarget = calculateAttendance(buildCalculationInput(data, TARGET, pastOverridesFromAnswers(ungraded, answers), now, overrides));
+    const atTarget = calculateAttendance(buildCalculationInput(data, TARGET, pastOverridesFromAnswers(ungraded, answers), now, overrides, plannedKeys));
     return { result: atTarget, tier: resultTier(atTarget) };
-  }, [allAnswered, answers, ungraded, data, now, overrides]);
+  }, [allAnswered, answers, ungraded, data, now, overrides, plannedKeys]);
+
+  // What the plan does, in a few words, for the calendar: the result card above says it in full.
+  const planEffect = (() => {
+    if (!result || result.plannedBunks === 0) return null;
+    const recovery = result.recoveryToTarget;
+    if (result.planOverBudgetBy > 0) return `${result.planOverBudgetBy} over your budget`;
+    if (!recovery.reachable) return `${TARGET}% out of reach`;
+    if ((recovery.periodsRequired ?? 0) > 0) return recovery.completesOn ? `back at ${TARGET}% by ${formatWeekdayDay(recovery.completesOn)}` : null;
+    return `${result.maximumBunks} more you can bunk`;
+  })();
+  const onPlan = (keys: string[], planned: boolean) => savePlans(keys, planned, [...plannableKeys]);
+  // A saved plan can change the first paint's result: until it's read, a stand-in shows instead (keptPlansScript).
+  const plansCheck = !hydrated && ungraded.length === 0 && result !== null;
 
   // While locked: where the student stands now, from "bunked every unanswered period" to "attended them all".
   const lockedRange = useMemo(() => {
@@ -170,9 +217,11 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
     if (before) playFold(grid.current, before, heading?.closest('section') ?? null);
   }, [allAnswered]);
 
-  // The inline check marks the grid itself; once the page is interactive the stand-ins are gone, so the mark goes too.
+  // The inline checks mark the grid itself; once the page is interactive the stand-ins are gone, so the marks go too.
   useEffect(() => {
-    if (hydrated) grid.current?.removeAttribute('data-kept-answers');
+    if (!hydrated) return;
+    grid.current?.removeAttribute('data-kept-answers');
+    grid.current?.removeAttribute('data-kept-plans');
   }, [hydrated]);
 
   return (
@@ -185,12 +234,23 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
     >
       {/* Runs as the page is parsed, before the blocks after it are drawn. React never runs it: it's gone once the page is interactive. */}
       {keptCheck && <script dangerouslySetInnerHTML={{ __html: keptAnswersScript(ungraded.map(answerKey)) }} />}
+      {plansCheck && <script dangerouslySetInnerHTML={{ __html: keptPlansScript(todayIso) }} />}
 
       {ungraded.length > 0 && <UngradedList sessions={ungraded} periodCount={periodsToAnswer} answers={answers} onAnswer={onListAnswer} onAttendedAll={onAttendedAll} keptCheck={keptCheck} />}
 
       {result && tier ? (
         <>
-          <ResultCard result={result} tier={tier} fetchedAt={data.fetchedAt} arrivalDelayMs={arrived ? ARRIVAL_LIFT_MS : 0} restored={!arrived && !answeredHere} />
+          <ResultCard
+            // Drawn again once a saved plan is read, so it fades in with the plan counted rather than counting over to it.
+            key={planRead === 'some' ? 'with-plans' : 'plain'}
+            result={result}
+            tier={tier}
+            fetchedAt={data.fetchedAt}
+            arrivalDelayMs={arrived ? ARRIVAL_LIFT_MS : 0}
+            restored={!arrived && !answeredHere}
+            untilRead={plansCheck ? 'unplanned' : undefined}
+          />
+          {plansCheck && <ResultSkeleton untilRead="planned" />}
           {/* Offered only once the student has their number, never over the sign-in or the questions. */}
           <InstallPrompt />
         </>
@@ -239,6 +299,12 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
           needsAnswerDates={needsAnswerDates}
           answerableKeys={ungradedKeys}
           onAnswer={onCalendarAnswer}
+          plannableKeys={plannableKeys}
+          plannedKeys={plannedKeys}
+          plannedByDate={plannedByDate}
+          onPlan={onPlan}
+          onClearPlans={clearPlans}
+          planEffect={planEffect}
         />
       </section>
 

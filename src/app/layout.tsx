@@ -5,6 +5,7 @@ import "./styles/tokens.css";
 import { SITE_UNDER_MAINTENANCE } from "@/lib/maintenance";
 import { MaintenanceNotice } from "./portal-sync/MaintenanceNotice";
 import { SiteHeader } from "./SiteHeader";
+import { schemeScript } from "@/lib/scheme";
 
 // The site is the portal-sync app; the earlier section-picker calculator and
 // admin panel live on the improved-main and portal branches.
@@ -55,7 +56,11 @@ const fontMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrain
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" className={`${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable}`}>
+    // The script below sets data-scheme on <html> before React reads it: a picked light or dark, before the first paint.
+    <html lang="en-GB" className={`${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: schemeScript }} />
+      </head>
       <body>
         {SITE_UNDER_MAINTENANCE ? (
           <>

@@ -3,7 +3,7 @@ import { calculateAttendance } from '@/domain/attendance/engine';
 import type { PortalSyncResult, PortalTimetableSession } from './campx-client';
 import type { CalendarOverrides } from './calendar-overrides';
 import { answerKey } from './saved-answers';
-import { buildCalculationInput, findUngradedPastSessions, hasUnscheduledExamGap, pastOverridesFromAnswers, patchedTimetable, periodCount } from './to-calculation-input';
+import { buildCalculationInput, findUngradedPastSessions, hasUnscheduledExamGap, pastOverridesFromAnswers, patchedTimetable, periodCount, plannableSessions } from './to-calculation-input';
 
 const now = new Date('2026-09-10T05:00:00.000Z'); // 2026-09-10 in IST
 
@@ -85,6 +85,29 @@ describe('buildCalculationInput', () => {
     const result = calculateAttendance(input);
     expect(result.heldPeriods).toBe(101);
     expect(result.remainingPeriods).toBe(2);
+  });
+
+  it('flags every period of a planned class, and nothing else', () => {
+    const lab = data.timetable.find((s) => s.date === '2026-09-15')!;
+    const input = buildCalculationInput(data, 75, { attended: 0, bunked: 0 }, now, null, new Set([answerKey(lab), 'not|a|class']));
+    expect(input.futurePeriods).toEqual([
+      { date: '2026-09-15', weekday: 2, plannedBunk: true },
+      { date: '2026-09-15', weekday: 2, plannedBunk: true },
+    ]);
+    expect(calculateAttendance(input).plannedBunks).toBe(2);
+  });
+});
+
+describe('plannableSessions', () => {
+  it('keeps classes after today that are neither suspended nor on an exam day', () => {
+    const rows = [
+      session({ date: '2026-09-10', periods: [1] }), // today
+      session({ date: '2026-09-11', periods: [1] }),
+      session({ date: '2026-09-12', periods: [1], isSuspended: true }),
+      session({ date: '2026-09-14', periods: [1] }), // exam day below
+    ];
+    const overrides: CalendarOverrides = { holidays: [], specialSaturdays: [], exams: [{ name: 'Mid 2', start: '2026-09-14', end: '2026-09-15', periodsPerDay: 2 }] };
+    expect(plannableSessions(rows, now, overrides).map((s) => s.date)).toEqual(['2026-09-11']);
   });
 });
 

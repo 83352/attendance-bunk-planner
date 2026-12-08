@@ -14,8 +14,8 @@ const STATS = [[68, 46, 78], [74, 48, 96], [82, 64, 62], [92, 50, 70]] as const;
 export function ResultSkeleton({ delay = 0, untilRead }: {
   /** When its sweep starts, so it runs in order with the skeletons around it. */
   delay?: number;
-  /** Marks it as a stand-in shown only when saved answers cover every question (see SyncedResult). */
-  untilRead?: 'kept';
+  /** Marks it as a stand-in shown only when saved answers cover every question, or a saved plan is waiting to be read (see SyncedResult). */
+  untilRead?: 'kept' | 'planned';
 }) {
   return (
     <div aria-hidden="true" data-until-read={untilRead} className="frame @container mb-1" style={sweepDelay(delay)}>

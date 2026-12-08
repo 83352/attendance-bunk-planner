@@ -47,6 +47,8 @@ export function portalMonthData(
   todayIso: string,
   /** Dates with a past period the student still has to answer (see findUngradedPastSessions). */
   needsAnswerDates: ReadonlySet<string> = new Set(),
+  /** Periods planned as bunks, by date. */
+  plannedByDate: ReadonlyMap<string, number> = new Map(),
 ): MonthCalendarData {
   const cellFor = (iso: string, outsideMonth: boolean): MonthDayCell => {
     const inSemester = dateInRange(iso, bounds.start, bounds.end);
@@ -73,6 +75,7 @@ export function portalMonthData(
       examName: exam?.name,
       attendance: dayAttendance(sessions),
       needsAnswer: needsAnswerDates.has(iso),
+      plannedBunks: inSemester && !exam && !holiday ? plannedByDate.get(iso) : undefined,
     };
   };
 

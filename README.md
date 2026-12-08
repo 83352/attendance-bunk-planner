@@ -11,6 +11,8 @@ Built for MGIT's CampX workspace.
 - Asks about past periods the portal hasn't marked yet, so the number is exact
 - Per-subject attendance against 75%
 - Semester calendar with attendance marks, holidays, exams and working Saturdays
+- Plan bunks ahead: mark single classes or whole days in the calendar, and the result counts them
+- Light and dark themes: follows the device, with a switch in the header that remembers the choice
 - Holidays, exams and special Saturdays the portal hasn't published yet, added by hand (see below)
 - Switches itself off with an "under maintenance" notice if the portal's responses change shape
 - IST-aware date logic (`Asia/Kolkata`); today is never counted, because its attendance isn't final
@@ -76,6 +78,8 @@ Today is excluded. Planning starts tomorrow and runs to the end of the semester.
 
 The counts are the portal's own held and attended periods, plus the student's answers for periods it hasn't marked yet. Exam periods count toward the percentage but can't be bunked, so the bunk budget never exceeds the regular periods left.
 
+Planned bunks come off the bunk budget. Only regular periods after today can be planned, never exam periods. A plan bigger than the budget turns the result red and shows the percentage it would finish at; the recovery count covers only the periods not planned as bunks.
+
 The rules come from MGIT's academic regulations: clause 6 of MR-25 (students admitted from 2025) and clause 8 of MR-22 (earlier batches) say the same thing.
 
 - A student needs 75% aggregate attendance across all credit and mandatory courses to sit the Semester End Examinations. This is the overall figure, not each subject's, which is why the Subjects list is for information only.
@@ -88,7 +92,7 @@ The rules come from MGIT's academic regulations: clause 6 of MR-25 (students adm
 - CampX ends every sign-in after about a day and offers no way to renew one. Unless a student unticks "Keep me signed in" (ticked by default), they have their roll number and password kept, AES-256-GCM-encrypted with a key from `REMEMBER_SECRET`, in an httpOnly cookie on their device, so the server can sign them back in. Each saved sign-in has a row in Supabase (`remembered_sign_ins`, migration 019) with only a random id and the hash of a one-time token from the cookie: every automatic re-sign-in swaps the token, an old token coming back revokes the sign-in, and it ends 30 days after that sign-in at most. Log out, or CampX refusing the saved password, revokes it and deletes the cookie. Without `REMEMBER_SECRET` or the Supabase settings the option isn't shown.
 - What keeps a student signed in is the portal's own session token, encrypted (AES-256-GCM) in an httpOnly cookie on their device. Log out revokes it at the portal and deletes it.
 - Failed sign-ins are rate limited per roll number and per address. This lives in each server instance's memory, so it slows guessing rather than stopping it.
-- Answers to "did you attend?" questions stay in the student's browser.
+- Answers to "did you attend?" questions, planned bunks and the light/dark choice stay in the student's browser.
 
 ## Project structure
 

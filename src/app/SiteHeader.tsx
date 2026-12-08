@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { MouseEvent } from 'react';
 import { HowItWorks } from './HowItWorksModal';
+import { SchemeToggle } from './SchemeToggle';
 
 type SiteHeaderProps = {
   /**
@@ -31,7 +32,10 @@ export function SiteHeader({ onHomeClick }: SiteHeaderProps = {}) {
         <Link onClick={handleClick} className="-ml-2.5 inline-flex min-h-11 items-center px-2.5 font-display text-[25px] leading-none tracking-[.01em] text-header-ink no-underline focus-visible:outline-offset-[-3px]!" href="/" aria-label="dontbunk home">
           dont<span className="text-header-accent">bunk</span>
         </Link>
-        <HowItWorks />
+        <div className="flex items-center">
+          <SchemeToggle />
+          <HowItWorks />
+        </div>
       </div>
     </header>
   );

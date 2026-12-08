@@ -34,6 +34,14 @@ export const HalfIcon = (props: IconProps) => (
     <path d="M8 3a5 5 0 0 0 0 10z" fill="currentColor" stroke="none" />
   </Icon>
 );
+/** Light and dark, for the header's switch: a sun with eight short rays, and a crescent. */
+export const SunIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="8" cy="8" r="2.75" />
+    <path d="M8 1.5v1M8 13.5v1M1.5 8h1M13.5 8h1M3.4 3.4l.7.7M11.9 11.9l.7.7M3.4 12.6l.7-.7M11.9 4.1l.7-.7" />
+  </Icon>
+);
+export const MoonIcon = (props: IconProps) => <Icon {...props}><path d="M13.5 9.6A5.75 5.75 0 1 1 6.4 2.5a4.6 4.6 0 0 0 7.1 7.1z" strokeLinejoin="round" /></Icon>;
 export const ChevronLeftIcon = (props: IconProps) => <Icon {...props}><path d="M10 3 5 8l5 5" /></Icon>;
 export const ChevronRightIcon = (props: IconProps) => <Icon {...props}><path d="M6 3l5 5-5 5" /></Icon>;
 export const ChevronDownIcon = (props: IconProps) => <Icon {...props}><path d="M3 6l5 5 5-5" /></Icon>;

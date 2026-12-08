@@ -183,3 +183,61 @@ describe('days you can miss', () => {
     });
   });
 });
+
+describe('planned bunks', () => {
+  /** The same periods, with the ones `pick` chooses planned as bunks. */
+  const plan = (future: DatedPeriod[], pick: (period: DatedPeriod, index: number) => boolean) =>
+    future.map((period, index) => (pick(period, index) ? { ...period, plannedBunk: true } : period));
+  const monday = (period: DatedPeriod) => period.date === '2026-08-24';
+
+  it('takes planned bunks out of the budget, and finishes in the same place', () => {
+    // Budget 11 (see above); three of Monday's five periods are planned.
+    const result = run(100, 80, 75, plan(week, (period, index) => index < 3));
+    expect(result.plannedBunks).toBe(3);
+    expect(result.plannedBunkDays).toBe(1);
+    expect(result.planOverBudgetBy).toBe(0);
+    expect(result.maximumBunks).toBe(8);
+    expect(result.finalPercentageAsPlanned).toBeCloseTo((103 / 126) * 100);
+    expect(result.finalPercentageAtMaximumBunks).toBeCloseTo(run(100, 80).finalPercentageAtMaximumBunks);
+    // Days off count only what's left: Monday has 2 periods open, the others 6, 5, 5, 5.
+    expect(result.fullDaysRange).toEqual({ min: 1, max: 2 });
+    // The plan doesn't change how much of the semester is left, or where the student stands today.
+    expect(result.regularRemainingPeriods).toBe(26);
+    expect(result.currentPercentage).toBeCloseTo(80);
+  });
+
+  it('reports a plan that goes over the budget', () => {
+    // Monday to Wednesday is 16 periods against a budget of 11.
+    const result = run(100, 80, 75, plan(week, (period) => period.date <= '2026-08-26'));
+    expect(result.planOverBudgetBy).toBe(5);
+    expect(result.maximumBunks).toBe(0);
+    expect(result.finalPercentageAsPlanned).toBeCloseTo((90 / 126) * 100);
+    expect(result.finalPercentageAsPlanned).toBeLessThan(75);
+    // At 80% today there is nothing to get back to: the over-budget plan is the warning.
+    expect(result.recoveryTo75.periodsRequired).toBe(0);
+  });
+
+  it('ignores a plan on an exam day', () => {
+    const exams: ExamPeriod[] = [{ name: 'Mid', start: '2026-08-28', end: '2026-08-28', periodsPerDay: 4 }];
+    const result = run(100, 80, 75, plan(week, (period) => period.date === '2026-08-28'), exams);
+    expect(result.plannedBunks).toBe(0);
+    expect(result.maximumBunks).toBe(run(100, 80, 75, week, exams).maximumBunks);
+  });
+
+  it('makes the recovery run longer, and keeps it off the planned periods', () => {
+    // Without a plan: 20 periods, Monday to Thursday.
+    expect(run(100, 70).recoveryTo75).toMatchObject({ periodsRequired: 20, minimumCollegeDays: 4, completesOn: '2026-08-27' });
+    // One planned bunk is one more period held: 23 to make up, and Monday has 4 left to give.
+    const result = run(100, 70, 75, plan(week, (period, index) => monday(period) && index === 0));
+    expect(result.recoveryTo75).toMatchObject({ periodsRequired: 23, reachable: true, minimumCollegeDays: 5, completesOn: '2026-08-28' });
+    expect(result.recoveryTo75.bestAchievablePercentage).toBeCloseTo((95 / 126) * 100);
+    expect(result.planOverBudgetBy).toBe(0);
+  });
+
+  it('does not blame the plan when the target is out of reach anyway', () => {
+    const result = run(100, 50, 75, plan(week, monday));
+    expect(result.recoveryTo75.reachable).toBe(false);
+    expect(result.planOverBudgetBy).toBe(0);
+    expect(result.maximumBunks).toBe(0);
+  });
+});

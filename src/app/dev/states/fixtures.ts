@@ -63,6 +63,8 @@ export const SCENARIOS = {
   careful: 'Result: careful (yellow)',
   recovery: 'Result: get back to 75% (orange)',
   unreachable: 'Result: best you can finish (red)',
+  planned: 'Result with planned bunks',
+  'over-planned': 'Result: plan over budget (red)',
   locked: 'Questions open, result locked',
   answered: 'Questions answered',
   'no-overrides': 'Result without calendar patches',
@@ -92,6 +94,8 @@ export type ScenarioData = {
   state: PortalSyncState;
   /** Answers to put in localStorage first (`null` clears them). Undefined leaves them alone. */
   answers?: Record<string, Answer> | null;
+  /** Planned bunks (answerKeys) to put in localStorage, the same way. */
+  plans?: string[] | null;
   subjects?: { phase: SubjectsPhase; available: boolean; subjects: PortalSubjectAttendance[] };
   install?: InstallPlatform;
 };
@@ -230,5 +234,13 @@ export function buildScenario(scenario: Scenario): ScenarioData {
   }
   if (scenario === 'install-android') data.install = 'android';
   if (scenario === 'install-ios') data.install = 'ios';
+  // Planned bunks: a whole day and two classes of another, or the next four weeks, far over any budget.
+  const ahead = timetable.filter((s) => s.date > today && !s.isSuspended && !isOff(s.date));
+  const daysAhead = [...new Set(ahead.map((s) => s.date))].sort();
+  data.plans = scenario === 'planned'
+    ? [...ahead.filter((s) => s.date === daysAhead[1]), ...ahead.filter((s) => s.date === daysAhead[3]).slice(0, 2)].map(answerKey)
+    : scenario === 'over-planned'
+      ? ahead.filter((s) => s.date <= addDays(today, 28)).map(answerKey)
+      : null;
   return data;
 }

@@ -9,18 +9,25 @@ function finalPercentageWithBunks(attended: number, held: number, future: number
   return total === 0 ? 0 : ((attended + future - bunks) / total) * 100;
 }
 
-function recoveryFor(targetPercentage: number, attended: number, held: number, futurePeriods: DatedPeriod[]): RecoveryResult {
+/**
+ * The run of attended periods that gets back to `targetPercentage`. Planned bunks count as held and
+ * missed, so the run makes up for them too and the target holds through them; `openPeriods` (every
+ * period left except the planned bunks) is what the run can be made of.
+ */
+function recoveryFor(targetPercentage: number, attended: number, held: number, plannedBunks: number, openPeriods: DatedPeriod[]): RecoveryResult {
   const target = targetPercentage / 100;
-  const bestAchievable = held + futurePeriods.length === 0
+  const heldWithPlan = held + plannedBunks;
+  const bestAchievable = heldWithPlan + openPeriods.length === 0
     ? 0
-    : ((attended + futurePeriods.length) / (held + futurePeriods.length)) * 100;
+    : ((attended + openPeriods.length) / (heldWithPlan + openPeriods.length)) * 100;
 
+  // At the target now, there's nothing to get back to. (A plan that would finish below it is planOverBudgetBy's to report.)
   if (held > 0 && attended / held >= target - EPSILON) {
     return { targetPercentage, periodsRequired: 0, reachable: true, minimumCollegeDays: 0, completesOn: null, bestAchievablePercentage: bestAchievable };
   }
 
   if (target >= 1 - EPSILON) {
-    const reachable = attended >= held - EPSILON;
+    const reachable = attended >= heldWithPlan - EPSILON;
     return {
       targetPercentage,
       periodsRequired: reachable ? 0 : null,
@@ -31,13 +38,13 @@ function recoveryFor(targetPercentage: number, attended: number, held: number, f
     };
   }
 
-  const required = Math.max(0, Math.ceil((target * held - attended) / (1 - target) - EPSILON));
-  const reachable = required <= futurePeriods.length;
+  const required = Math.max(0, Math.ceil((target * heldWithPlan - attended) / (1 - target) - EPSILON));
+  const reachable = required <= openPeriods.length;
   let minimumCollegeDays: number | null = reachable ? 0 : null;
   let completesOn: string | null = null;
   if (reachable && required > 0) {
     const periodsByDate = new Map<string, number>();
-    for (const period of futurePeriods) periodsByDate.set(period.date, (periodsByDate.get(period.date) ?? 0) + 1);
+    for (const period of openPeriods) periodsByDate.set(period.date, (periodsByDate.get(period.date) ?? 0) + 1);
     let periodsSeen = 0;
     let collegeDays = 0;
     for (const date of [...periodsByDate.keys()].sort()) {
@@ -131,16 +138,23 @@ export function calculateAttendance(request: CalculationRequest): AttendanceResu
   const isExamDay = (date: string) => exams.some((exam) => dateInRange(date, exam.start, exam.end));
   const regularFuturePeriods = futurePeriods.filter((period) => !isExamDay(period.date));
 
-  const target = targetPercentage / 100;
-  const maximumBunks = Math.max(
-    0,
-    Math.min(
-      regularFuturePeriods.length,
-      Math.floor(attendedPeriods + remainingPeriods - target * (heldPeriods + remainingPeriods) + EPSILON),
-    ),
-  );
+  // Planned bunks are spent already: the budget, the days off and the weeks are what's left after them.
+  // A plan on an exam period is ignored, since it can't be bunked.
+  const plannedPeriods = regularFuturePeriods.filter((period) => period.plannedBunk);
+  const plannedBunks = plannedPeriods.length;
+  const openRegularPeriods = regularFuturePeriods.filter((period) => !period.plannedBunk);
+  const openPeriods = futurePeriods.filter((period) => !period.plannedBunk || isExamDay(period.date));
 
-  const teachingWeeks = new Set(regularFuturePeriods.map((period) => weekOf(period.date))).size;
+  const target = targetPercentage / 100;
+  // Every regular period from tomorrow on that can be missed and still finish at the target, plans
+  // included; negative when even attending all of them falls short.
+  const budget = Math.min(
+    regularFuturePeriods.length,
+    Math.floor(attendedPeriods + remainingPeriods - target * (heldPeriods + remainingPeriods) + EPSILON),
+  );
+  const maximumBunks = Math.max(0, budget - plannedBunks);
+
+  const teachingWeeks = new Set(openRegularPeriods.map((period) => weekOf(period.date))).size;
 
   return {
     targetPercentage,
@@ -150,16 +164,21 @@ export function calculateAttendance(request: CalculationRequest): AttendanceResu
     remainingPeriods,
     regularRemainingPeriods: regularFuturePeriods.length,
     examPeriodsRemaining: remainingPeriods - regularFuturePeriods.length,
+    plannedBunks,
+    plannedBunkDays: new Set(plannedPeriods.map((period) => period.date)).size,
+    // Only when the plan is what puts the target out of reach.
+    planOverBudgetBy: budget >= 0 ? Math.max(0, plannedBunks - budget) : 0,
+    finalPercentageAsPlanned: finalPercentageWithBunks(attendedPeriods, heldPeriods, remainingPeriods, plannedBunks),
     maximumBunks,
-    finalPercentageAtMaximumBunks: finalPercentageWithBunks(attendedPeriods, heldPeriods, remainingPeriods, maximumBunks),
+    finalPercentageAtMaximumBunks: finalPercentageWithBunks(attendedPeriods, heldPeriods, remainingPeriods, plannedBunks + maximumBunks),
     fullDaysRange: {
-      min: fullDaysWithinBudget(regularFuturePeriods, maximumBunks, 'heaviest-first'),
-      max: fullDaysWithinBudget(regularFuturePeriods, maximumBunks, 'lightest-first'),
+      min: fullDaysWithinBudget(openRegularPeriods, maximumBunks, 'heaviest-first'),
+      max: fullDaysWithinBudget(openRegularPeriods, maximumBunks, 'lightest-first'),
     },
-    weekdayLoad: weekdayLoad(regularFuturePeriods),
+    weekdayLoad: weekdayLoad(openRegularPeriods),
     periodsPerWeek: teachingWeeks === 0 ? 0 : maximumBunks / teachingWeeks,
     teachingWeeks,
-    recoveryTo75: recoveryFor(75, attendedPeriods, heldPeriods, futurePeriods),
-    recoveryToTarget: recoveryFor(targetPercentage, attendedPeriods, heldPeriods, futurePeriods),
+    recoveryTo75: recoveryFor(75, attendedPeriods, heldPeriods, plannedBunks, openPeriods),
+    recoveryToTarget: recoveryFor(targetPercentage, attendedPeriods, heldPeriods, plannedBunks, openPeriods),
   };
 }
