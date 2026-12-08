@@ -255,7 +255,7 @@ Flat by default; depth is structural, never ambient. There are no blurred shadow
 - **Frame** (`box-shadow: 5px 5px 0 var(--color-shadow)`, 3px border): the answer (result card), plus the other full-attention surfaces listed in the rule below.
 - **Primary action** (`box-shadow: 4px 4px 0`, 3px border): the one orange button. Hover moves it -1px and grows the shadow to 5px; press moves it 3px,3px and shrinks the shadow to 1px; pending stays half pressed.
 - **Pop** (`box-shadow: 3px 3px 0`, 2px border): small popovers (the info tip, the add-to-home-screen card).
-- **Input focus** (`box-shadow: 4px 4px 0`): a focused field lifts onto the hard shadow (red shadow when invalid).
+- **Input focus:** none. A focused field looks like any other (the owner's call, December 2026); an invalid one keeps its Error Red border.
 
 ### Named Rules
 **The Two Things Rule.** As the build has it, the heavy 3px border and 5px hard shadow are the frame, and it is used on: the result card and its skeleton (the answer), the questions card when it leads or is reopened, dialog panels (How it works, Why dontbunk needs this, the maintenance notice), and the error and 404 cards. This is wider than "the answer and the one primary action": the primary action has its own 3px/4px shadow, and the other frames are full-attention surfaces that replace the page. Everything supporting stays a slip.
@@ -274,7 +274,7 @@ Square corners everywhere (`border-radius: 0`): panels, buttons, inputs, checkbo
 - **Secondary:** paper fill, 2px ink border, 44px tall, 14px / 700; hover tints to Tile; a pressed choice (`aria-pressed`) fills with ink and paper text.
 - **Ink:** ink fill, paper text, 2px border: a confirming action.
 - **Quiet:** an underlined text button (13.5px, 700) for minor actions; a muted variant (600) for secondary ones. Underline colour strengthens on hover.
-- **Focus:** a 3px ink outline offset 3px on everything; on the ink header the ring is lime.
+- **Focus:** no ring anywhere, the browser's own included (the owner's call, December 2026). An outline a component draws on purpose, like the calendar's open day, still shows.
 
 ### Cards / Containers
 - **Slip:** paper, 1px ink border, no shadow. Subjects, sign-in form, notices.
@@ -283,7 +283,7 @@ Square corners everywhere (`border-radius: 0`): panels, buttons, inputs, checkbo
 
 ### Inputs / Fields
 - **Style:** 48px tall, 2px ink border, Field White, 16px Inter 500, square, orange caret. A label above (14px bold) and, for the roll number, a mono hint.
-- **Focus:** no outline; the field lifts onto a 4px hard shadow. **Error:** border turns Error Red, message below in 13px Error Red, a short shake on first appearance; form-level errors are an Error Tint strip with a cross icon.
+- **Focus:** no outline and no shadow. **Error:** border turns Error Red, message below in 13px Error Red, a short shake on first appearance; form-level errors are an Error Tint strip with a cross icon.
 - **Checkbox:** 22px square, 2px ink border, fills lime with an ink check that springs in. "Keep me signed in" is ticked by default.
 
 ### Navigation
@@ -311,7 +311,7 @@ Unmarked periods become a frame titled "Did you attend these?" with an "N of M a
 - **Do** pair every data colour with a shape or letter, and keep red for absence, Danger and errors.
 - **Do** take colours from the token palette and switch with `prefers-color-scheme`; verify new pairs at 4.5:1 for text and 3:1 for marks in both palettes.
 - **Do** animate only content that arrives after the page is up, with transforms and opacity, and provide the reduced-motion fade.
-- **Do** keep 44px minimum tap targets and a 3px ink focus ring (lime on the ink header).
+- **Do** keep 44px minimum tap targets. **Don't** add focus rings or keyboard handling back unasked.
 
 ### Don't:
 - **Don't** add blurred or ambient shadows, gradients, or rounded corners; depth is a hard offset shadow or nothing.

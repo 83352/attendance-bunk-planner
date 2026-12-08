@@ -216,11 +216,17 @@
     scrollbar-color: color-mix(in srgb, var(--color-ink) 38%, transparent) transparent;
     -webkit-text-size-adjust: 100%;
   }
-  /* A modal dialog holds the page still behind it. No gutter is kept for the scrollbar this hides: with
-     classic scrollbars (Windows, Linux) a kept gutter shows as a strip of page colour beside the full-width
-     header on every page too short to scroll. The cost, on those screens only: opening a dialog over a page
-     that scrolls moves the page behind the scrim sideways by half a scrollbar. */
+  /* A modal dialog holds the page still behind it. Where that hides a classic scrollbar (Windows, Linux), the
+     body keeps the page at its old width by the scrollbar's (dialogScrollbarScript, in layout.tsx, measures it
+     just before the dialog opens), so nothing behind the scrim moves sideways, and the header's band still runs
+     to the edge. No gutter is kept otherwise: with classic scrollbars a kept gutter shows as a strip of page
+     colour beside the full-width header on every page too short to scroll. */
   html:has(dialog:modal) { overflow: hidden; }
+  html:has(dialog:modal) body { padding-right: var(--scrollbar-width, 0px); }
+  html:has(dialog:modal) .site-header {
+    margin-right: calc(-1 * var(--scrollbar-width, 0px));
+    padding-right: var(--scrollbar-width, 0px);
+  }
   body {
     background: var(--color-ground);
     color: var(--color-ink);
@@ -250,17 +256,10 @@
   h1, h2, h3 { text-wrap: balance; }
 }
 
-/* Keyboard focus: a 3px ink ring set off by a gap of whatever is behind it,
-   so it shows on the orange button and the coloured tier bands alike. */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 3px;
-}
-/* tabindex="-1" means only script focuses it (a dialog's title), never the Tab key: no ring, not even the browser's own. */
-:where([tabindex="-1"]):focus-visible { outline: none; }
-/* On the ink header an ink ring would vanish: use the header's lime there. */
-:where(.site-header) :where(a, button, summary, [tabindex]):focus-visible {
-  outline-color: var(--color-header-accent);
+/* No focus ring anywhere, the browser's own included: the owner's call (December 2026). In the base layer, so an
+   outline a utility draws on purpose (the open day in the calendar) still shows. */
+@layer base {
+  :focus, :focus-visible { outline: none; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -320,7 +319,6 @@ dialog::backdrop {
     dialog.sheet:not([open]) { translate: 0 100%; scale: 1; transition-duration: .24s; }
   }
 }
-
 /* <details> slide open and closed. Browsers without ::details-content open instantly. */
 details::details-content {
   block-size: 0;
@@ -543,11 +541,9 @@ details[open]::details-content { block-size: auto; }
   line-height: 1;
   caret-color: var(--color-orange);
   appearance: none;
-  transition: box-shadow .2s var(--ease-out), border-color .16s var(--ease-out);
+  transition: border-color .16s var(--ease-out);
   &::placeholder { color: var(--color-faint); }
-  &:focus-visible { outline: none; box-shadow: 4px 4px 0 var(--color-shadow); }
   &[aria-invalid="true"] { border-color: var(--color-error); }
-  &[aria-invalid="true"]:focus-visible { box-shadow: 4px 4px 0 var(--color-error); }
 }
 /* Add when an error first appears: a short shake. */
 @utility input-error {
@@ -579,7 +575,6 @@ details[open]::details-content { block-size: auto; }
   }
   &:checked { background-color: var(--color-lime); }
   &:checked::before { scale: 1; }
-  &:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
 }
 
 /* Extends a small control's tap area to about 44px without moving anything. */
@@ -635,9 +630,6 @@ input:user-invalid:not([data-managed-validation]) { border-color: var(--color-er
    every question already has an answer, and the answered view's stand-ins show in place of the questions. */
 :not([data-kept-answers]) > [data-until-read="kept"],
 [data-kept-answers] > [data-until-read="questions"] { display: none; }
-/* Saved plans, the same way: a planned bunk ahead changes the number, so its stand-in shows until the plan is read. */
-:not([data-kept-plans]) > [data-until-read="planned"],
-[data-kept-plans] > [data-until-read="unplanned"] { display: none; }
 
 /* Reduced motion: nothing slides, scales, bounces or loops. What arrives fades in, state changes
    are instant, loading shows as a steady pulse of tint, and numbers land on their value at once. */

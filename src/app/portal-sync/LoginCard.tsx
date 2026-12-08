@@ -10,8 +10,7 @@ const ROLL_NUMBER = /^\d{5}[A-Z]\d{2}[A-Z0-9]{2}$/;
 type FieldErrors = { rollNumber?: string; password?: string };
 
 const LABEL = 'text-[14px] font-bold leading-[1.2]';
-// A field's focus mark is its lift onto the hard shadow (input-box), so the site-wide ring is left off: one mark, not two.
-const INPUT = 'input-box focus-visible:outline-none!';
+const INPUT = 'input-box';
 const FIELD_ERROR = 'text-[13px] font-medium leading-[1.35] text-error';
 
 /**
@@ -110,7 +109,7 @@ export function LoginCard({ formAction, pending, error, timings, notice, canReme
               onClick={() => setShowPassword((value) => !value)}
               aria-pressed={showPassword}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute inset-y-0.5 right-0.5 min-w-[66px] cursor-pointer px-3.5 text-[13.5px] font-bold leading-none text-ink decoration-[1.5px] underline-offset-[3px] hover:underline focus-visible:outline-offset-[-5px]!"
+              className="absolute inset-y-0.5 right-0.5 min-w-[66px] cursor-pointer px-3.5 text-[13.5px] font-bold leading-none text-ink decoration-[1.5px] underline-offset-[3px] hover:underline"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>

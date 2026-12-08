@@ -11,7 +11,7 @@ Built for MGIT's CampX workspace.
 - Asks about past periods the portal hasn't marked yet, so the number is exact
 - Per-subject attendance against 75%
 - Semester calendar with attendance marks, holidays, exams and working Saturdays
-- Plan bunks ahead: mark single classes or whole days in the calendar, and the result counts them
+- Plan bunks ahead in the Planner: time away, whole days or single classes, with where you'd finish and any dip under 75% on the way
 - Light and dark themes: follows the device, with a switch in the header that remembers the choice
 - Holidays, exams and special Saturdays the portal hasn't published yet, added by hand (see below)
 - Switches itself off with an "under maintenance" notice if the portal's responses change shape
@@ -78,7 +78,7 @@ Today is excluded. Planning starts tomorrow and runs to the end of the semester.
 
 The counts are the portal's own held and attended periods, plus the student's answers for periods it hasn't marked yet. Exam periods count toward the percentage but can't be bunked, so the bunk budget never exceeds the regular periods left.
 
-Planned bunks come off the bunk budget. Only regular periods after today can be planned, never exam periods. A plan bigger than the budget turns the result red and shows the percentage it would finish at; the recovery count covers only the periods not planned as bunks.
+Planned bunks come off the bunk budget in the Planner; the main result never changes because of a plan. Only regular periods after today can be planned, never exam periods, and unplanned classes in between count as attended. A plan bigger than the budget shows how far over it is and the percentage it would finish at, and puts a red dot on the Planner button; the recovery count covers only the periods not planned as bunks.
 
 The rules come from MGIT's academic regulations: clause 6 of MR-25 (students admitted from 2025) and clause 8 of MR-22 (earlier batches) say the same thing.
 

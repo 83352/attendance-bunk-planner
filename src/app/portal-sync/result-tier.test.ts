@@ -22,12 +22,6 @@ describe('resultTier', () => {
     expect(resultTier(at(100, 70, 75))).toBe('red'); // 20 of 20
     expect(resultTier(at(100, 40, 75))).toBe('red'); // unreachable
   });
-  it('is red when planned bunks would finish below 75%, even at a safe standing today', () => {
-    // A budget of 10; twelve periods planned.
-    const planned = future.map((period, index) => (index < 12 ? { ...period, plannedBunk: true } : period));
-    expect(resultTier(at(100, 80, 75))).toBe('lime');
-    expect(resultTier(at(100, 80, 75, planned))).toBe('red');
-  });
   it('tierFor always runs the maths at 75%, whatever target the student typed', () => {
     const asked: number[] = [];
     const tier = tierFor((target) => {

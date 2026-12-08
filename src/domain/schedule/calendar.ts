@@ -64,3 +64,10 @@ export type MonthCalendarData = {
   trailingCells: MonthDayCell[];
   totalPeriods: number;
 };
+
+/** `date` moved by `days` (negative goes back), as YYYY-MM-DD. */
+export function addDays(date: string, days: number): string {
+  const moved = parseDate(date);
+  moved.setUTCDate(moved.getUTCDate() + days);
+  return moved.toISOString().slice(0, 10);
+}

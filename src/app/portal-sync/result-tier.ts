@@ -11,8 +11,6 @@ export type Tier = 'lime' | 'yellow' | 'orange' | 'red';
  * at a 75% target.
  */
 export function resultTier(resultAt75: AttendanceResult): Tier {
-  // A plan that finishes below 75% is the danger, whatever the student's standing today.
-  if (resultAt75.planOverBudgetBy > 0) return 'red';
   const { recoveryTo75 } = resultAt75;
   const needsRecovery = (recoveryTo75.periodsRequired ?? 0) > 0;
   if (!needsRecovery) return resultAt75.maximumBunks === 0 ? 'yellow' : 'lime';

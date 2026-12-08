@@ -10,7 +10,7 @@ import type { PortalSyncResult, PortalTimetableSession } from './campx-client';
 const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() as Weekday;
 
 /** The hand-entered exams for the student's year, else the hardcoded fallback. */
-function examsFor(overrides: CalendarOverrides | null): ExamPeriod[] {
+export function examsFor(overrides: CalendarOverrides | null): ExamPeriod[] {
   return overrides ? overrides.exams : KNOWN_EXAM_PERIODS;
 }
 

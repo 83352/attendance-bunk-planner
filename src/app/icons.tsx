@@ -45,6 +45,8 @@ export const MoonIcon = (props: IconProps) => <Icon {...props}><path d="M13.5 9.
 export const ChevronLeftIcon = (props: IconProps) => <Icon {...props}><path d="M10 3 5 8l5 5" /></Icon>;
 export const ChevronRightIcon = (props: IconProps) => <Icon {...props}><path d="M6 3l5 5-5 5" /></Icon>;
 export const ChevronDownIcon = (props: IconProps) => <Icon {...props}><path d="M3 6l5 5 5-5" /></Icon>;
+/** The planner: a calendar page with its two rings. */
+export const CalendarIcon = (props: IconProps) => <Icon {...props}><path d="M2.5 3.5h11v10h-11zM2.5 7h11M5.5 1.5v3M10.5 1.5v3" /></Icon>;
 export const HelpIcon = (props: IconProps) => (
   <Icon {...props}>
     <circle cx="8" cy="8" r="6.75" />

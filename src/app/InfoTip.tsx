@@ -17,7 +17,7 @@ function keepOnScreen(element: HTMLElement | null) {
 
 /**
  * A small "i" that opens a short explanation right where it's needed. Opens on
- * tap or Enter, closes on Esc, tapping elsewhere, or tapping it again.
+ * tap, closes on tapping elsewhere or tapping it again.
  */
 export function InfoTip({ label, anchor = 'self', children }: { label: string; /** 'field': span the nearest positioned ancestor's full width, below it (for form fields). 'self': open under the button and shift to stay on screen. */ anchor?: 'self' | 'field'; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -26,12 +26,9 @@ export function InfoTip({ label, anchor = 'self', children }: { label: string; /
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
     const onPointer = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
-    document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onPointer);
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onPointer);
     };
   }, [open]);

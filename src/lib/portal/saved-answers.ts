@@ -85,46 +85,13 @@ export const readRawAnswers = () => read(ANSWERS_KEY);
 export const readRawTarget = () => read(TARGET_KEY);
 export const readRawPlans = () => read(PLANS_KEY);
 
-/** Planned classes (answerKeys). Tolerant like parseAnswers: anything that isn't a key is dropped. */
-export function parsePlans(raw: string | null): string[] {
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? [...new Set(parsed.filter((key): key is string => typeof key === 'string'))] : [];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Plans one or more classes as bunks (a whole day at once), or takes them off the plan. Read fresh, so quick
- * taps never overwrite each other, and pruned to `currentKeys`, the classes still ahead: a planned day that
- * has come and gone drops off by itself.
- */
-export function savePlans(keys: string[], planned: boolean, currentKeys: string[]): void {
-  const plans = new Set(parsePlans(read(PLANS_KEY)));
-  for (const key of keys) {
-    if (planned) plans.add(key);
-    else plans.delete(key);
-  }
-  const wanted = new Set(currentKeys);
-  const kept = [...plans].filter((key) => wanted.has(key));
-  write(PLANS_KEY, kept.length > 0 ? JSON.stringify(kept) : null);
+/** Stores the student’s plan as plans.ts serializes it, or removes it (null). */
+export function writeRawPlans(value: string | null): void {
+  write(PLANS_KEY, value);
 }
 
 export function clearPlans(): void {
   write(PLANS_KEY, null);
-}
-
-/**
- * For the first paint, like keptAnswersScript: marks its parent with `data-kept-plans` when a class after
- * `todayIso` is planned, so the result's stand-in shows until the plan is read instead of a number that
- * is about to change. (Keys start with the class's date.)
- */
-export function keptPlansScript(todayIso: string): string {
-  return `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(PLANS_KEY)})||'[]');`
-    + `for(var i=0;i<p.length;i++)if(String(p[i]).slice(0,10)>${JSON.stringify(todayIso)}){`
-    + `document.currentScript.parentElement.setAttribute('data-kept-plans','');return}}catch(e){}})()`;
 }
 
 /** Records one answer on top of whatever is saved right now (read fresh, so quick successive taps never overwrite each other). */

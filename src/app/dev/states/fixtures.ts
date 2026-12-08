@@ -4,6 +4,7 @@ import { currentIstDate, datesBetween } from '@/domain/schedule/calendar';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import type { PortalSubjectAttendance, PortalTimetableSession } from '@/lib/portal/campx-client';
 import { answerKey, type Answer } from '@/lib/portal/saved-answers';
+import { rollTag, serializePlan, type Plan } from '@/lib/portal/plans';
 import type { InstallPlatform } from '@/lib/install-prompt';
 
 /**
@@ -54,6 +55,9 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 /** How a student skips: `absent` share of days missed whole, `afternoon` share where the last periods are bunked. */
 type Habits = { absent: number; afternoon: number };
 
+/** The made-up student's roll number. */
+const ROLL_NUMBER = '24261A05A1';
+
 export const SCENARIOS = {
   signin: 'Sign in',
   'signin-error': 'Sign in, wrong password',
@@ -65,6 +69,9 @@ export const SCENARIOS = {
   unreachable: 'Result: best you can finish (red)',
   planned: 'Result with planned bunks',
   'over-planned': 'Result: plan over budget (red)',
+  'plan-dip': 'Result with a plan that dips under 75%',
+  'plan-under': 'Result under 75%, with a plan',
+  'plan-gone': 'Result with a plan, part of it off the timetable',
   locked: 'Questions open, result locked',
   answered: 'Questions answered',
   'no-overrides': 'Result without calendar patches',
@@ -84,18 +91,33 @@ export const SCENARIOS = {
 } as const;
 export type Scenario = keyof typeof SCENARIOS;
 
+/** The planner screen's states: each a scenario above, opened with `&view=plan`. */
+export const PLANNER_STATES: [Scenario, string][] = [
+  ['budget', 'No plan yet'],
+  ['planned', 'A plan with bunks left'],
+  ['plan-dip', 'A plan that dips under 75% on the way'],
+  ['plan-under', 'Under 75% now, with a plan'],
+  ['plan-gone', 'Planned classes no longer on the timetable'],
+  ['over-planned', 'Plan over budget (red dot)'],
+  ['unreachable', '75% out of reach'],
+  ['locked', 'Questions still open'],
+];
+
+const CAREFUL: Habits = { absent: 0.16, afternoon: 0.25 };
+const RECOVERY: Habits = { absent: 0.27, afternoon: 0.3 };
 const HABITS: Partial<Record<Scenario, Habits>> = {
-  careful: { absent: 0.16, afternoon: 0.25 },
-  recovery: { absent: 0.27, afternoon: 0.3 },
+  careful: CAREFUL,
+  recovery: RECOVERY,
   unreachable: { absent: 0.46, afternoon: 0.3 },
+  'plan-under': RECOVERY,
 };
 
 export type ScenarioData = {
   state: PortalSyncState;
   /** Answers to put in localStorage first (`null` clears them). Undefined leaves them alone. */
   answers?: Record<string, Answer> | null;
-  /** Planned bunks (answerKeys) to put in localStorage, the same way. */
-  plans?: string[] | null;
+  /** A saved plan, as plans.ts serializes it, to put in localStorage the same way. */
+  plans?: string | null;
   subjects?: { phase: SubjectsPhase; available: boolean; subjects: PortalSubjectAttendance[] };
   install?: InstallPlatform;
 };
@@ -206,7 +228,7 @@ export function buildScenario(scenario: Scenario): ScenarioData {
       fetchedAt: now - 2 * 60_000,
     },
     overrides: scenario === 'no-overrides' ? null : overrides,
-    rollNumber: '24261A05A1',
+    rollNumber: ROLL_NUMBER,
     kept: scenario !== 'subjects-unavailable',
     serverNow: now,
   };
@@ -234,13 +256,21 @@ export function buildScenario(scenario: Scenario): ScenarioData {
   }
   if (scenario === 'install-android') data.install = 'android';
   if (scenario === 'install-ios') data.install = 'ios';
-  // Planned bunks: a whole day and two classes of another, or the next four weeks, far over any budget.
+  // Planned bunks: a whole day and two classes of another; the next four weeks, far over any budget; the next
+  // week and a half, within budget but dipping under 75% before the rest of term pulls it back;
+  // one day while under 75%.
   const ahead = timetable.filter((s) => s.date > today && !s.isSuspended && !isOff(s.date));
   const daysAhead = [...new Set(ahead.map((s) => s.date))].sort();
-  data.plans = scenario === 'planned'
-    ? [...ahead.filter((s) => s.date === daysAhead[1]), ...ahead.filter((s) => s.date === daysAhead[3]).slice(0, 2)].map(answerKey)
-    : scenario === 'over-planned'
-      ? ahead.filter((s) => s.date <= addDays(today, 28)).map(answerKey)
-      : null;
+  const plans: Partial<Record<Scenario, Plan>> = {
+    planned: { away: [], classes: [...ahead.filter((s) => s.date === daysAhead[1]), ...ahead.filter((s) => s.date === daysAhead[3]).slice(0, 2)].map(answerKey), except: [] },
+    'over-planned': { away: [{ from: addDays(today, 1), to: addDays(today, 28) }], classes: [], except: [] },
+    'plan-dip': { away: [{ from: addDays(today, 1), to: addDays(today, 12) }], classes: [], except: [] },
+    'plan-under': { away: [], classes: ahead.filter((s) => s.date === daysAhead[2]).map(answerKey), except: [] },
+    // A day planned whole, and two classes on a later day that the timetable no longer lists (a special Saturday
+    // CampX listed differently from the one dontbunk filled in).
+    'plan-gone': { away: [], classes: [...ahead.filter((s) => s.date === daysAhead[1]).map(answerKey), `${daysAhead[4]}|08:00|Extra class`, `${daysAhead[4]}|09:00|Extra class`], except: [] },
+  };
+  const plan = plans[scenario];
+  data.plans = plan ? serializePlan(plan, rollTag(ROLL_NUMBER)) : null;
   return data;
 }

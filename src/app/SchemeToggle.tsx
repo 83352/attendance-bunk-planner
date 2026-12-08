@@ -14,7 +14,7 @@ export function SchemeToggle() {
     <button
       type="button"
       onClick={switchScheme}
-      className="inline-flex size-11 cursor-pointer items-center justify-center text-header-ink transition-[color,scale] duration-150 ease-out hover:text-header-accent active:scale-90 focus-visible:outline-offset-[-3px]!"
+      className="inline-flex size-11 cursor-pointer items-center justify-center text-header-ink transition-[color,scale] duration-150 ease-out hover:text-header-accent active:scale-90"
     >
       {/* Wrapped, so the icons' own inline-block can't outrank the hiding. */}
       <span className="flex dark:hidden"><MoonIcon size={18} /></span>

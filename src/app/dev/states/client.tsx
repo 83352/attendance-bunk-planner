@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import ErrorPage from '@/app/error';
 import { SubjectsCard, type SubjectsPhase } from '@/app/portal-sync/SubjectsCard';
 import type { PortalSubjectAttendance } from '@/lib/portal/campx-client';
-import { clearPlans, clearSavedAnswers, saveAnswer, savePlans, type Answer } from '@/lib/portal/saved-answers';
+import { clearPlans, clearSavedAnswers, saveAnswer, writeRawPlans, type Answer } from '@/lib/portal/saved-answers';
 
 /** Puts a scenario's answers in localStorage (or clears them), as a returning student would have them. */
 export function SeedAnswers({ answers }: { answers: Record<string, Answer> | null }) {
@@ -17,11 +17,11 @@ export function SeedAnswers({ answers }: { answers: Record<string, Answer> | nul
   return null;
 }
 
-/** Puts a scenario's planned bunks in localStorage (or clears them). After SeedAnswers, which clears them too. */
-export function SeedPlans({ plans }: { plans: string[] | null }) {
+/** Puts a scenario's saved plan in localStorage (or clears it). After SeedAnswers, which clears it too. */
+export function SeedPlans({ plans }: { plans: string | null }) {
   useEffect(() => {
     clearPlans();
-    if (plans && plans.length > 0) savePlans(plans, true, plans);
+    if (plans) writeRawPlans(plans);
   }, [plans]);
   return null;
 }

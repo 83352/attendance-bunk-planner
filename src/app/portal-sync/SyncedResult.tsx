@@ -7,16 +7,11 @@ import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import type { PortalSyncResult, PortalTimetableSession } from '@/lib/portal/campx-client';
 import {
   answerKey,
-  clearPlans,
   keptAnswersScript,
-  keptPlansScript,
   parseAnswers,
-  parsePlans,
   pruneAnswers,
   readRawAnswers,
-  readRawPlans,
   saveAnswer,
-  savePlans,
   subscribeSaved,
   type Answer,
 } from '@/lib/portal/saved-answers';
@@ -27,9 +22,7 @@ import {
   hasUnscheduledExamGap,
   pastOverridesFromAnswers,
   patchedTimetable,
-  plannableSessions,
 } from '@/lib/portal/to-calculation-input';
-import { formatWeekdayDay } from '@/lib/format-date';
 import { SHOW_DATA_CHECK } from '@/lib/data-check';
 import { useArrivedLater, useHydrated } from '@/lib/use-arrived-later';
 import { useCountUp } from '@/lib/use-count-up';
@@ -44,6 +37,8 @@ import { fitDisplaySize, ResultCard } from './ResultCard';
 import { resultTier } from './result-tier';
 import { UngradedList } from './UngradedList';
 import { playFold, readBlockTops } from './fold';
+import { PlannerPanel } from '../planner/PlannerPanel';
+import { usePlan } from '../planner/use-plan';
 
 /** The college minimum. Every student is judged on it, so it's the only target the page works with. */
 const TARGET = 75;
@@ -53,7 +48,7 @@ const ARRIVAL_PAGE_MS = 60;
 const ARRIVAL_LIFT_MS = 120;
 
 /** Everything that happens once we have real portal data: ask about ungraded past sessions, then compute and show the result. */
-export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, onLateIssue }: {
+export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, onLateIssue, rollNumber, plannerOpen = false, onClosePlanner = () => {}, onPlanAlert }: {
   data: PortalSyncResult;
   overrides: CalendarOverrides | null;
   /** False when the sign-in isn't kept, so the subjects list (loaded later, with the kept sign-in) can't be fetched. */
@@ -62,6 +57,13 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
   serverNow: number;
   /** The subjects list found the sign-in expired, or the portal changed shape. */
   onLateIssue: (kind: 'no-cookie' | 'rejected' | 'maintenance') => void;
+  /** Whose plan to read: a saved plan is tied to the roll number. */
+  rollNumber: string | null;
+  /** The planner screen is open; PortalSyncForm keeps that (in the address), and the Planner button. */
+  plannerOpen?: boolean;
+  onClosePlanner?: () => void;
+  /** Told whether a saved plan no longer fits, for the dot on the Planner button. */
+  onPlanAlert?: (alert: boolean) => void;
 }) {
   // Kept current while the page is open: a class ending or midnight passing updates the questions and the result.
   const now = useNow(serverNow);
@@ -78,23 +80,6 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
   const rawAnswers = useSyncExternalStore(subscribeSaved, readRawAnswers, () => null);
   const answers = useMemo(() => pruneAnswers(parseAnswers(rawAnswers), ungraded.map(answerKey)), [rawAnswers, ungraded]);
 
-  // Bunks planned from the calendar, read the same way. Only classes still ahead count: a planned day
-  // that has come and gone drops out by itself.
-  const rawPlans = useSyncExternalStore(subscribeSaved, readRawPlans, () => null);
-  const plannable = useMemo(() => plannableSessions(patched, now, overrides), [patched, now, overrides]);
-  const plannableKeys = useMemo(() => new Set(plannable.map(answerKey)), [plannable]);
-  const plannedKeys = useMemo(() => new Set(parsePlans(rawPlans).filter((key) => plannableKeys.has(key))), [rawPlans, plannableKeys]);
-  const plannedByDate = useMemo(() => {
-    const byDate = new Map<string, number>();
-    for (const session of plannable) {
-      if (plannedKeys.has(answerKey(session))) byDate.set(session.date, (byDate.get(session.date) ?? 0) + session.periods.length);
-    }
-    return byDate;
-  }, [plannable, plannedKeys]);
-  // Whether a saved plan was there when the page became interactive. The first paint's result is worked out
-  // without it (the server can't read it), so with one the card is drawn again, fading in with the plan counted.
-  const [planRead, setPlanRead] = useState<'pending' | 'none' | 'some'>('pending');
-  if (hydrated && planRead === 'pending') setPlanRead(plannedKeys.size > 0 ? 'some' : 'none');
 
   const answeredCount = ungraded.filter((session) => answers[answerKey(session)]).length;
   const allAnswered = answeredCount === ungraded.length;
@@ -111,22 +96,17 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
   // are none). Answers are counted in periods, so a double period counts twice.
   const { result, tier } = useMemo(() => {
     if (!allAnswered) return { result: null, tier: null };
-    const atTarget = calculateAttendance(buildCalculationInput(data, TARGET, pastOverridesFromAnswers(ungraded, answers), now, overrides, plannedKeys));
+    const atTarget = calculateAttendance(buildCalculationInput(data, TARGET, pastOverridesFromAnswers(ungraded, answers), now, overrides));
     return { result: atTarget, tier: resultTier(atTarget) };
-  }, [allAnswered, answers, ungraded, data, now, overrides, plannedKeys]);
+  }, [allAnswered, answers, ungraded, data, now, overrides]);
 
-  // What the plan does, in a few words, for the calendar: the result card above says it in full.
-  const planEffect = (() => {
-    if (!result || result.plannedBunks === 0) return null;
-    const recovery = result.recoveryToTarget;
-    if (result.planOverBudgetBy > 0) return `${result.planOverBudgetBy} over your budget`;
-    if (!recovery.reachable) return `${TARGET}% out of reach`;
-    if ((recovery.periodsRequired ?? 0) > 0) return recovery.completesOn ? `back at ${TARGET}% by ${formatWeekdayDay(recovery.completesOn)}` : null;
-    return `${result.maximumBunks} more you can bunk`;
-  })();
-  const onPlan = (keys: string[], planned: boolean) => savePlans(keys, planned, [...plannableKeys]);
-  // A saved plan can change the first paint's result: until it's read, a stand-in shows instead (keptPlansScript).
-  const plansCheck = !hydrated && ungraded.length === 0 && result !== null;
+
+  // The planner works from the same answers, so it waits for every one (see PlannerPanel). Read here, with the
+  // planner closed too, so the Planner button can show when a saved plan no longer fits.
+  const pastOverrides = useMemo(() => (allAnswered ? pastOverridesFromAnswers(ungraded, answers) : null), [allAnswered, ungraded, answers]);
+  const planState = usePlan({ data, overrides, patched, now, pastOverrides, rollNumber, target: TARGET });
+  const planAlert = planState.withPlan !== null && planState.withPlan.planOverBudgetBy > 0;
+  useEffect(() => { onPlanAlert?.(planAlert); }, [planAlert, onPlanAlert]);
 
   // While locked: where the student stands now, from "bunked every unanswered period" to "attended them all".
   const lockedRange = useMemo(() => {
@@ -140,7 +120,7 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
 
   // Where the student's last answer came from: the questions fold away when the last one is answered
   // there, while an answer in the calendar leaves the student working in the calendar. (Saved answers
-  // read after a reload come from neither, and never move focus, scroll or anything else.)
+  // read after a reload come from neither, and never scroll or move anything.)
   const grid = useRef<HTMLDivElement>(null);
   const answeredFrom = useRef<'list' | 'calendar' | null>(null);
   const blockTops = useRef<Map<Element, number> | null>(null);
@@ -200,9 +180,9 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
   const leftBlocks = [ungraded.length > 0, true, true, showHeadsUp, SHOW_DATA_CHECK].filter(Boolean).length;
 
   // The last answer in the questions folds them away, taking the pressed button with it. Before the
-  // first frame: focus goes to the result rather than falling to the page; if the fold left the result
-  // above the screen (answered at the bottom of a long list), the page jumps to it, so its lift plays
-  // where it's seen; and the blocks below glide up from where they were (fold.ts).
+  // first frame: if the fold left the result above the screen (answered at the bottom of a long list),
+  // the page jumps to it, so its lift plays where it's seen; and the blocks below glide up from where
+  // they were (fold.ts).
   const wasUnlocked = useRef(allAnswered);
   useLayoutEffect(() => {
     const unlockedNow = allAnswered && !wasUnlocked.current;
@@ -211,7 +191,6 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
     blockTops.current = null;
     if (!unlockedNow || answeredFrom.current !== 'list' || !grid.current) return;
     const heading = document.getElementById('result-heading');
-    heading?.focus({ preventScroll: true });
     const top = grid.current.getBoundingClientRect().top;
     if (top < 0) window.scrollBy({ top: top - 12, behavior: 'instant' });
     if (before) playFold(grid.current, before, heading?.closest('section') ?? null);
@@ -221,36 +200,39 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
   useEffect(() => {
     if (!hydrated) return;
     grid.current?.removeAttribute('data-kept-answers');
-    grid.current?.removeAttribute('data-kept-plans');
   }, [hydrated]);
 
+  // The planner screen. The main page stays mounted under it, out of sight rather than display: none, so its
+  // state stays and nothing replays its arrival when it comes back. "Go to the questions" just closes the screen:
+  // the questions are the first block on the page.
+  const openQuestions = ungraded.length - answeredCount;
+
   return (
+    <>
+    {plannerOpen && (
+      <PlannerPanel state={planState} planFree={result} timetable={calendarTimetable} overrides={overrides} todayIso={todayIso} openQuestions={openQuestions} onToQuestions={onClosePlanner} />
+    )}
     <div
       ref={grid}
       // The inline check below adds data-kept-answers to this element before React reads it.
       suppressHydrationWarning
-      className={`grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:grid-rows-[repeat(var(--rows-before-last),auto)_1fr] lg:items-start lg:gap-x-8 ${arrived ? 'animate-enter' : ''}`}
+      className={`grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:grid-rows-[repeat(var(--rows-before-last),auto)_1fr] lg:items-start lg:gap-x-8 ${arrived ? 'animate-enter' : ''} ${plannerOpen ? 'invisible -mt-3.5 h-0 overflow-hidden' : ''}`}
       style={{ '--rows-before-last': leftBlocks - 1, ...(arrived && { animationDelay: `${ARRIVAL_PAGE_MS}ms` }) } as CSSProperties}
     >
       {/* Runs as the page is parsed, before the blocks after it are drawn. React never runs it: it's gone once the page is interactive. */}
       {keptCheck && <script dangerouslySetInnerHTML={{ __html: keptAnswersScript(ungraded.map(answerKey)) }} />}
-      {plansCheck && <script dangerouslySetInnerHTML={{ __html: keptPlansScript(todayIso) }} />}
 
       {ungraded.length > 0 && <UngradedList sessions={ungraded} periodCount={periodsToAnswer} answers={answers} onAnswer={onListAnswer} onAttendedAll={onAttendedAll} keptCheck={keptCheck} />}
 
       {result && tier ? (
         <>
           <ResultCard
-            // Drawn again once a saved plan is read, so it fades in with the plan counted rather than counting over to it.
-            key={planRead === 'some' ? 'with-plans' : 'plain'}
             result={result}
             tier={tier}
             fetchedAt={data.fetchedAt}
             arrivalDelayMs={arrived ? ARRIVAL_LIFT_MS : 0}
             restored={!arrived && !answeredHere}
-            untilRead={plansCheck ? 'unplanned' : undefined}
           />
-          {plansCheck && <ResultSkeleton untilRead="planned" />}
           {/* Offered only once the student has their number, never over the sign-in or the questions. */}
           <InstallPrompt />
         </>
@@ -299,12 +281,6 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
           needsAnswerDates={needsAnswerDates}
           answerableKeys={ungradedKeys}
           onAnswer={onCalendarAnswer}
-          plannableKeys={plannableKeys}
-          plannedKeys={plannedKeys}
-          plannedByDate={plannedByDate}
-          onPlan={onPlan}
-          onClearPlans={clearPlans}
-          planEffect={planEffect}
         />
       </section>
 
@@ -318,6 +294,7 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
         </div>
       </details>}
     </div>
+    </>
   );
 }
 

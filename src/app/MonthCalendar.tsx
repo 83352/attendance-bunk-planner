@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import type { CalendarOverrides } from '@/lib/portal/calendar-overrides';
 import type { PortalTimetableSession } from '@/lib/portal/campx-client';
 import { portalMonthData, semesterBounds } from '@/lib/portal/month-data';
 import type { Answer } from '@/lib/portal/saved-answers';
 import { CalendarLegend, MONTH_NAMES, MonthGrid } from './MonthGrid';
-import { Phrases } from './Phrases';
 
 /** Encodes a year+month pair as one comparable integer for clamping/stepping. */
 function monthKey(year: number, month: number): number {
@@ -34,32 +33,18 @@ type MonthCalendarProps = {
   /** Keys (see answerKey) of periods the student can answer from a tapped day, and the handler. */
   answerableKeys?: ReadonlySet<string>;
   onAnswer?: (session: PortalTimetableSession, answer: Answer) => void;
-  /** Planning: the classes that can be planned as bunks (answerKeys), the planned ones, and their periods by date. */
-  plannableKeys?: ReadonlySet<string>;
-  plannedKeys?: ReadonlySet<string>;
-  plannedByDate?: ReadonlyMap<string, number>;
-  onPlan?: (keys: string[], planned: boolean) => void;
-  onClearPlans?: () => void;
-  /** What the plan does to the result ("9 more you can bunk"). */
-  planEffect?: string | null;
+  /** The planner's calendar: classes that can be planned and the planned ones (answerKeys), planned periods by date, and the handler. Only days with a class to plan open. */
+  plan?: { plannableKeys: ReadonlySet<string>; plannedKeys: ReadonlySet<string>; plannedByDate: ReadonlyMap<string, number>; onPlan: (keys: string[], planned: boolean) => void };
 };
 
-export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates, answerableKeys, onAnswer, plannableKeys, plannedKeys, plannedByDate, onPlan, onClearPlans, planEffect }: MonthCalendarProps) {
+export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates, answerableKeys, onAnswer, plan }: MonthCalendarProps) {
   const bounds = semesterBounds(timetable, overrides);
   const [viewKey, setViewKey] = useState<number | null>(null);
   // Null until the student changes month: the first paint is already in place, so it doesn't slide in.
   const [direction, setDirection] = useState<'next' | 'prev' | null>(null);
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
-  const [confirmingClear, setConfirmingClear] = useState(false);
-  // Asking moves focus to Keep, the safe answer; Keep hands it back to Clear.
-  const keepRef = useRef<HTMLButtonElement>(null);
-  const clearRef = useRef<HTMLButtonElement>(null);
-  const wasConfirming = useRef(false);
-  useEffect(() => {
-    if (confirmingClear) keepRef.current?.focus();
-    else if (wasConfirming.current) clearRef.current?.focus();
-    wasConfirming.current = confirmingClear;
-  }, [confirmingClear]);
+  const plannableKeys = plan?.plannableKeys;
+  const plannableDates = useMemo(() => (plannableKeys ? new Set([...plannableKeys].map((key) => key.slice(0, 10))) : undefined), [plannableKeys]);
   const sessionsByDate = useMemo(() => {
     const map = new Map<string, PortalTimetableSession[]>();
     for (const session of timetable) map.set(session.date, [...(map.get(session.date) ?? []), session]);
@@ -77,8 +62,7 @@ export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates
   const viewYear = Math.floor(clampedKey / 12);
   const viewMonth = ((clampedKey % 12) + 12) % 12;
 
-  const data = portalMonthData(timetable, overrides, bounds, viewYear, viewMonth, todayIso, needsAnswerDates, plannedByDate);
-  const plannedPeriods = [...(plannedByDate?.values() ?? [])].reduce((sum, periods) => sum + periods, 0);
+  const data = portalMonthData(timetable, overrides, bounds, viewYear, viewMonth, todayIso, needsAnswerDates, plan?.plannedByDate);
   const animateClass = direction === 'next' ? 'animate-month-next' : direction === 'prev' ? 'animate-month-prev' : '';
   const goTo = (nextKey: number, dir: 'next' | 'prev') => {
     setDirection(dir);
@@ -112,36 +96,14 @@ export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates
           onDayClick={(iso) => setExpandedDay((prev) => (prev === iso ? null : iso))}
           answerableKeys={answerableKeys}
           onAnswer={onAnswer}
+          openableDates={plannableDates}
           plannableKeys={plannableKeys}
-          plannedKeys={plannedKeys}
-          onPlan={onPlan}
-          planEffect={planEffect}
+          plannedKeys={plan?.plannedKeys}
+          onPlan={plan?.onPlan}
         />
       </div>
-      {plannedPeriods > 0 ? (
-        // The whole plan in one line, and the way to drop it: Clear asks once, in place.
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 px-1">
-          {confirmingClear ? (
-            <>
-              <span className="text-caption font-semibold text-ink">Clear every planned bunk?</span>
-              <span className="flex gap-4">
-                <button type="button" onClick={() => { onClearPlans?.(); setConfirmingClear(false); }} className="btn-quiet">Clear</button>
-                <button ref={keepRef} type="button" onClick={() => setConfirmingClear(false)} className="btn-quiet-muted">Keep</button>
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="min-w-0 flex-1 text-caption text-muted">
-                <Phrases parts={[`${plannedPeriods} period${plannedPeriods !== 1 ? 's' : ''} planned`, planEffect]} />
-              </span>
-              <button ref={clearRef} type="button" onClick={() => setConfirmingClear(true)} className="btn-quiet-muted">Clear</button>
-            </>
-          )}
-        </div>
-      ) : (
-        <p className="mt-2.5 text-center text-caption text-muted">{onPlan ? 'Tap a day to see its classes or plan a bunk.' : 'Tap a day to see its classes.'}</p>
-      )}
-      <CalendarLegend />
+      <p className="mt-2.5 text-center text-caption text-muted">{plan ? 'Tap a day to plan bunks on it.' : 'Tap a day to see its classes.'}</p>
+      <CalendarLegend planned={!!plan} />
     </div>
   );
 }

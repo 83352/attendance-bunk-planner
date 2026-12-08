@@ -79,12 +79,11 @@ export function HowItWorks() {
 
   return (
     <>
-      {/* Sits in the header: the label lines up with the page column, the padding only widens the tap target.
-          Its focus ring is drawn inside the target so the 52px bar doesn't clip it (see SiteHeader). */}
+      {/* Sits in the header: the label lines up with the page column, the padding only widens the tap target. */}
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="-mr-2.5 inline-flex min-h-11 cursor-pointer items-center gap-[7px] px-2.5 text-[14px] leading-none font-semibold text-header-ink decoration-[1.5px] underline-offset-[4px] hover:underline active:underline focus-visible:outline-offset-[-3px]!"
+        className="-mr-2.5 inline-flex min-h-11 cursor-pointer items-center gap-[7px] px-2.5 text-[14px] leading-none font-semibold text-header-ink decoration-[1.5px] underline-offset-[4px] hover:underline active:underline"
       >
         <HelpIcon size={19} />
         <span className="hidden min-[400px]:inline">How it works</span>
@@ -96,8 +95,7 @@ export function HowItWorks() {
         aria-labelledby="how-it-works-title"
         // Tapping the dimmed area outside the panel closes it, like Esc or the close button.
         onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}
-        // The dialog lives inside the ink header, whose focus ring is lime: on the paper panel it goes back to ink.
-        className="sheet frame m-auto max-h-[min(86dvh,760px)] w-[calc(100%-32px)] max-w-[560px] overflow-y-auto overscroll-contain p-0 text-ink [--color-header-accent:var(--color-ink)]"
+        className="sheet frame m-auto max-h-[min(86dvh,760px)] w-[calc(100%-32px)] max-w-[560px] overflow-y-auto overscroll-contain p-0 text-ink"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-rule bg-panel px-5 py-3">
           <h2 id="how-it-works-title" className="section-title text-[19px]">How it works</h2>

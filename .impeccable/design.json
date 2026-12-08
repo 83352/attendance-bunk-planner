@@ -29,7 +29,7 @@
     },
     "shadows": [
       { "name": "hard-frame", "value": "5px 5px 0 var(--color-shadow)", "purpose": "Frame: the answer, leading questions, dialogs, error and 404 cards." },
-      { "name": "hard-btn", "value": "4px 4px 0 var(--color-shadow)", "purpose": "The one orange primary action, and a focused input." },
+      { "name": "hard-btn", "value": "4px 4px 0 var(--color-shadow)", "purpose": "The one orange primary action." },
       { "name": "hard-pop", "value": "3px 3px 0 var(--color-shadow)", "purpose": "Popovers: info tip, install card." }
     ],
     "motion": [
@@ -53,7 +53,7 @@
       "refersTo": "button-primary",
       "description": "The one orange action per screen; presses into its hard shadow.",
       "html": "<button class=\"ds-btn-primary\">Sign in</button>",
-      "css": ".ds-btn-primary { display:flex; align-items:center; justify-content:center; width:100%; min-height:54px; padding:0 20px; border:3px solid #111; background:#ff4b00; color:#111; box-shadow:4px 4px 0 #111; font-family:Inter,system-ui,sans-serif; font-size:17px; font-weight:800; line-height:1; cursor:pointer; transition: translate .2s cubic-bezier(.16,1,.3,1), box-shadow .2s cubic-bezier(.16,1,.3,1); } .ds-btn-primary:hover { translate:-1px -1px; box-shadow:5px 5px 0 #111; } .ds-btn-primary:active { translate:3px 3px; box-shadow:1px 1px 0 #111; transition-duration:.06s; } .ds-btn-primary:focus-visible { outline:3px solid #111; outline-offset:3px; }"
+      "css": ".ds-btn-primary { display:flex; align-items:center; justify-content:center; width:100%; min-height:54px; padding:0 20px; border:3px solid #111; background:#ff4b00; color:#111; box-shadow:4px 4px 0 #111; font-family:Inter,system-ui,sans-serif; font-size:17px; font-weight:800; line-height:1; cursor:pointer; transition: translate .2s cubic-bezier(.16,1,.3,1), box-shadow .2s cubic-bezier(.16,1,.3,1); } .ds-btn-primary:hover { translate:-1px -1px; box-shadow:5px 5px 0 #111; } .ds-btn-primary:active { translate:3px 3px; box-shadow:1px 1px 0 #111; transition-duration:.06s; }"
     },
     {
       "name": "Secondary Button",
@@ -61,15 +61,15 @@
       "refersTo": "button-secondary",
       "description": "Paper with a 2px ink border; a pressed choice fills with ink.",
       "html": "<button class=\"ds-btn-secondary\">Attended</button> <button class=\"ds-btn-secondary\" aria-pressed=\"true\">Bunked</button>",
-      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 14px; border:2px solid #111; background:#fffdf7; color:#111; font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:700; line-height:1; cursor:pointer; transition: background-color .16s cubic-bezier(.16,1,.3,1), color .16s; } .ds-btn-secondary:hover { background:#f0ece1; } .ds-btn-secondary[aria-pressed=\"true\"] { background:#111; color:#fffdf7; } .ds-btn-secondary:active { translate:0 1px; } .ds-btn-secondary:focus-visible { outline:3px solid #111; outline-offset:3px; }"
+      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 14px; border:2px solid #111; background:#fffdf7; color:#111; font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:700; line-height:1; cursor:pointer; transition: background-color .16s cubic-bezier(.16,1,.3,1), color .16s; } .ds-btn-secondary:hover { background:#f0ece1; } .ds-btn-secondary[aria-pressed=\"true\"] { background:#111; color:#fffdf7; } .ds-btn-secondary:active { translate:0 1px; }"
     },
     {
       "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Square 48px field that lifts onto a hard shadow on focus.",
+      "description": "Square 48px field, no focus style.",
       "html": "<label class=\"ds-label\" for=\"ds-roll\">Roll number</label><input id=\"ds-roll\" class=\"ds-input\" value=\"24261A05A1\">",
-      "css": ".ds-label { display:block; margin-bottom:6px; font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:700; } .ds-input { display:block; width:100%; height:48px; padding:0 12px; border:2px solid #111; border-radius:0; background:#fff; color:#111; font-family:Inter,system-ui,sans-serif; font-size:16px; font-weight:500; caret-color:#ff4b00; transition: box-shadow .2s cubic-bezier(.16,1,.3,1); } .ds-input:focus-visible { outline:none; box-shadow:4px 4px 0 #111; }"
+      "css": ".ds-label { display:block; margin-bottom:6px; font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:700; } .ds-input { display:block; width:100%; height:48px; padding:0 12px; border:2px solid #111; border-radius:0; background:#fff; color:#111; font-family:Inter,system-ui,sans-serif; font-size:16px; font-weight:500; caret-color:#ff4b00; transition: box-shadow .2s cubic-bezier(.16,1,.3,1); }"
     },
     {
       "name": "Checkbox",
@@ -85,7 +85,7 @@
       "refersTo": "site-header",
       "description": "52px ink bar with the Anton wordmark, lime accent on bunk.",
       "html": "<header class=\"ds-header\"><span class=\"ds-wordmark\">dont<span>bunk</span></span><button class=\"ds-header-link\">How it works</button></header>",
-      "css": ".ds-header { display:flex; align-items:center; justify-content:space-between; height:52px; padding:0 16px; background:#111; color:#f5f2e9; } .ds-wordmark { font-family:Anton,'Arial Narrow',sans-serif; font-size:25px; letter-spacing:.01em; } .ds-wordmark span { color:#b7f14a; } .ds-header-link { background:none; border:0; color:#f5f2e9; font-family:Inter,system-ui,sans-serif; font-size:13.5px; font-weight:700; text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .ds-header-link:focus-visible { outline:3px solid #b7f14a; outline-offset:3px; }"
+      "css": ".ds-header { display:flex; align-items:center; justify-content:space-between; height:52px; padding:0 16px; background:#111; color:#f5f2e9; } .ds-wordmark { font-family:Anton,'Arial Narrow',sans-serif; font-size:25px; letter-spacing:.01em; } .ds-wordmark span { color:#b7f14a; } .ds-header-link { background:none; border:0; color:#f5f2e9; font-family:Inter,system-ui,sans-serif; font-size:13.5px; font-weight:700; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }"
     },
     {
       "name": "Result Card",
@@ -141,7 +141,7 @@
       "Do pair every data colour with a shape or letter, and keep red for absence, Danger and errors.",
       "Do take colours from the token palette and switch with prefers-color-scheme; verify new pairs at 4.5:1 for text and 3:1 for marks in both palettes.",
       "Do animate only content that arrives after the page is up, with transforms and opacity, and provide the reduced-motion fade.",
-      "Do keep 44px minimum tap targets and a 3px ink focus ring (lime on the ink header)."
+      "Do keep 44px minimum tap targets. Don't add focus rings or keyboard handling back unasked."
     ],
     "donts": [
       "Don't add blurred or ambient shadows, gradients, or rounded corners; depth is a hard offset shadow or nothing.",

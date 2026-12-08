@@ -7,7 +7,6 @@ import { CheckIcon, CrossIcon, HalfIcon } from './icons';
 import type { PortalTimetableSession } from '@/lib/portal/campx-client';
 import { dayHasDetails } from '@/lib/portal/month-data';
 import { answerKey, type Answer } from '@/lib/portal/saved-answers';
-import { Phrases } from './Phrases';
 
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -47,15 +46,15 @@ type MonthGridProps = {
   plannableKeys?: ReadonlySet<string>;
   plannedKeys?: ReadonlySet<string>;
   onPlan?: (keys: string[], planned: boolean) => void;
-  /** What the plan does to the result ("9 more you can bunk"), for the tapped day's last line. */
-  planEffect?: string | null;
+  /** Planning: only these days open (the days with a class to plan). */
+  openableDates?: ReadonlySet<string>;
 };
 
 /**
  * One month's day grid: period count, and colored markers for holidays,
  * exams, and working Saturdays. Tapping a day shows its real classes.
  */
-export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, expandedDay, onDayClick, answerableKeys, onAnswer, plannableKeys, plannedKeys, onPlan, planEffect }: MonthGridProps) {
+export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, expandedDay, onDayClick, answerableKeys, onAnswer, plannableKeys, plannedKeys, onPlan, openableDates }: MonthGridProps) {
   const { year, month, leadingCells, dayCells, trailingCells } = data;
 
   const cells = [...leadingCells, ...dayCells, ...trailingCells];
@@ -80,7 +79,7 @@ export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, 
                   key={cell.iso}
                   cell={cell}
                   isExpanded={cell.iso === expandedDay}
-                  isTappable={!!onDayClick && dayHasDetails(cell, sessionsByDate?.get(cell.iso)?.length ?? 0)}
+                  isTappable={!!onDayClick && (openableDates ? openableDates.has(cell.iso) : dayHasDetails(cell, sessionsByDate?.get(cell.iso)?.length ?? 0))}
                   onDayClick={onDayClick}
                 />
               ))}
@@ -95,7 +94,6 @@ export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, 
                 plannableKeys={plannableKeys}
                 plannedKeys={plannedKeys}
                 onPlan={onPlan}
-                planEffect={planEffect}
               />
             )}
           </div>
@@ -208,16 +206,16 @@ function StatusLabel({ label }: { label: string }) {
   ));
 }
 
-type DayExpansionProps = Pick<MonthGridProps, 'todayIso' | 'answerableKeys' | 'onAnswer' | 'plannableKeys' | 'plannedKeys' | 'onPlan' | 'planEffect'> & {
+type DayExpansionProps = Pick<MonthGridProps, 'todayIso' | 'answerableKeys' | 'onAnswer' | 'plannableKeys' | 'plannedKeys' | 'onPlan'> & {
   cell: MonthCalendarData['dayCells'][number];
   sessions: PortalTimetableSession[];
 };
 
 /**
  * The tapped day's real timetable rows, straight from the portal: a band between hairlines under that week, not a card.
- * On a day ahead each class gets a Bunk toggle, and the last line says what the plan does, with a whole-day toggle.
+ * On a day ahead each class gets a Bunk toggle, and the last line counts what's planned, with a whole-day toggle.
  */
-function DayExpansion({ cell, sessions, todayIso, answerableKeys, onAnswer, plannableKeys, plannedKeys, onPlan, planEffect }: DayExpansionProps) {
+function DayExpansion({ cell, sessions, todayIso, answerableKeys, onAnswer, plannableKeys, plannedKeys, onPlan }: DayExpansionProps) {
   const dayLabel = formatWeekdayDay(cell.iso);
   const plannable = onPlan ? sessions.filter((session) => plannableKeys?.has(answerKey(session))) : [];
   const plannedHere = plannable.filter((session) => plannedKeys?.has(answerKey(session)));
@@ -287,8 +285,8 @@ function DayExpansion({ cell, sessions, todayIso, answerableKeys, onAnswer, plan
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-rule px-1 py-2.5">
           <span className="min-w-0 flex-1 basis-40 text-caption text-muted">
             {plannedHere.length > 0
-              ? <Phrases parts={[`${periodsOf(plannedHere)} of ${periodsOf(plannable)} period${periodsOf(plannable) !== 1 ? 's' : ''} planned`, planEffect]} />
-              : 'Planned bunks count in your result.'}
+              ? `${periodsOf(plannedHere)} of ${periodsOf(plannable)} period${periodsOf(plannable) !== 1 ? 's' : ''} planned`
+              : 'Nothing planned on this day yet.'}
           </span>
           {plannable.length > 1 && (
             <button type="button" aria-pressed={wholeDay} onClick={() => onPlan?.(plannable.map(answerKey), !wholeDay)} className="btn-secondary">
@@ -303,7 +301,7 @@ function DayExpansion({ cell, sessions, todayIso, answerableKeys, onAnswer, plan
 }
 
 /** The key, under the grid: attendance marks and the answer prompt on the left, day types and planned bunks on the right. */
-export function CalendarLegend() {
+export function CalendarLegend({ planned = false }: { /** Planning: the key also explains the −2 marks. */ planned?: boolean }) {
   const item = 'flex items-center gap-2';
   const sample = 'grid size-[18px] shrink-0 place-items-center';
   const tile = `${sample} text-micro font-extrabold`;
@@ -316,7 +314,7 @@ export function CalendarLegend() {
       <span className={item}><span aria-hidden="true" className={`${tile} bg-exam text-exam-ink`}>E</span>Exam</span>
       <span className={item}><span aria-hidden="true" className={`${tile} bg-saturday text-saturday-ink`}>W</span>Working Saturday</span>
       <span className={`${item} col-start-1 row-start-4`}><span aria-hidden="true" className={`${sample} border-[1.5px] border-dashed border-amber text-[12px] leading-none font-extrabold text-amber-ink`}>?</span>Needs your answer</span>
-      <span className={`${item} col-start-2 row-start-4`}><span aria-hidden="true" className={`${sample} text-[12px] leading-none font-extrabold text-amber-ink`}>−2</span>Planned bunks</span>
+      {planned && <span className={`${item} col-start-2 row-start-4`}><span aria-hidden="true" className={`${sample} text-[12px] leading-none font-extrabold text-amber-ink`}>−2</span>Planned bunks</span>}
     </div>
   );
 }

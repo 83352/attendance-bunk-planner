@@ -7,14 +7,16 @@ import { PageShell } from '@/app/PageShell';
 import { PortalSyncForm } from '@/app/portal-sync/PortalSyncForm';
 import { ResumingNotice } from '@/app/portal-sync/ResumingNotice';
 import { Arrive, DevTools, ErrorPreview, SeedAnswers, SeedPlans, SubjectsPreview } from './client';
-import { buildScenario, SCENARIOS, type Scenario } from './fixtures';
+import { PLANNER_VIEW } from '@/app/planner/view';
+import { buildScenario, PLANNER_STATES, SCENARIOS, type Scenario } from './fixtures';
 
 /**
  * Development only: every screen and state of the app with a made-up student,
  * so the design can be checked without a CampX sign-in. `/dev/states?s=budget`.
  * Add `&press=Log out` to click a control after load, `&still=1` to stop animation,
  * `&scheme=light` to keep the light palette on a machine set to dark (see DevTools) and
- * `&arrive=1` to bring the signed-in page in as a sign-in does (see Arrive).
+ * `&arrive=1` to bring the signed-in page in as a sign-in does (see Arrive). `&view=plan` opens the planner
+ * screen over any signed-in scenario (the index lists its states).
  */
 export default async function StatesPage({ searchParams }: PageProps<'/dev/states'>) {
   // Outside development this is the 404 screen (noindex). Its status is 200, not 404: the root loading.tsx
@@ -25,19 +27,26 @@ export default async function StatesPage({ searchParams }: PageProps<'/dev/state
   const tools = <DevTools press={typeof press === 'string' ? press : undefined} still={still === '1' ? 'all' : still === 'loops' ? 'loops' : undefined} light={scheme === 'light'} />;
 
   if (!scenario) {
+    // Each whole row is the link, its scenario key on the right in mono.
+    const row = (href: string, label: string, key: string) => (
+      <li key={href}>
+        <Link href={href} className="flex min-h-12 items-center justify-between gap-4 py-2 pr-3.5 pl-4 text-ink no-underline transition-colors duration-150 hover:bg-tile">
+          <span className="text-[15px] leading-[1.3] font-semibold">{label}</span>
+          <code className="shrink-0 font-mono text-meta text-muted">{key}</code>
+        </Link>
+      </li>
+    );
     return (
       <PageShell>
         <h1 className="font-display text-h1 tracking-[.005em]">States</h1>
-        {/* One slip of rows split by hairlines; each whole row is the link, its key on the right in mono. */}
+        {/* One slip of rows split by hairlines. */}
         <ul className="slip mt-3.5 max-w-[600px] divide-y divide-rule">
-          {Object.entries(SCENARIOS).map(([key, label]) => (
-            <li key={key}>
-              <Link href={`/dev/states?s=${key}`} className="flex min-h-12 items-center justify-between gap-4 py-2 pr-3.5 pl-4 text-ink no-underline transition-colors duration-150 hover:bg-tile">
-                <span className="text-[15px] leading-[1.3] font-semibold">{label}</span>
-                <code className="shrink-0 font-mono text-meta text-muted">{key}</code>
-              </Link>
-            </li>
-          ))}
+          {Object.entries(SCENARIOS).map(([key, label]) => row(`/dev/states?s=${key}`, label, key))}
+        </ul>
+        {/* The planner screen over a scenario: the view is in the address, as on the real page. */}
+        <h2 className="section-title mt-7">Planner</h2>
+        <ul className="slip mt-3 max-w-[600px] divide-y divide-rule">
+          {PLANNER_STATES.map(([key, label]) => row(`/dev/states?s=${key}&${PLANNER_VIEW.key}=${PLANNER_VIEW.value}`, label, key))}
         </ul>
       </PageShell>
     );

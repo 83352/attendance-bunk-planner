@@ -30,7 +30,7 @@ export function UngradedList({ sessions, periodCount, answers, onAnswer, onAtten
   const answered = sessions.filter((session) => answers[answerKey(session)]).length;
   const complete = answered === sessions.length;
   const [editing, setEditing] = useState(false);
-  // Opening and closing swap the whole card, so focus follows: into the questions, back to "Change answers".
+  // Opening and closing swap the whole card for the other one; these find the new one, to keep it on screen.
   const changeButton = useRef<HTMLButtonElement>(null);
   const questionsTitle = useRef<HTMLHeadingElement>(null);
   const toggled = useRef(false);
@@ -42,9 +42,8 @@ export function UngradedList({ sessions, periodCount, answers, onAnswer, onAtten
     if (!toggled.current) return;
     toggled.current = false;
     const target = (editing ? questionsTitle : changeButton).current;
-    target?.focus({ preventScroll: true });
     // The new card takes the old one's place; if that's above the screen ("Done" at the bottom of a
-    // long list), bring its top back before the first frame rather than letting focus centre it.
+    // long list), bring its top back before the first frame.
     const top = target?.closest('section')?.getBoundingClientRect().top ?? 0;
     if (top < 0) window.scrollBy({ top: top - 12, behavior: 'instant' });
   }, [editing]);
@@ -61,7 +60,7 @@ export function UngradedList({ sessions, periodCount, answers, onAnswer, onAtten
         // mb-1: the hard shadow takes 5px of the gap, so the next block sits a little further off.
         <section key="questions" data-until-read={keptCheck ? 'questions' : undefined} className={`frame mb-1 flex flex-col p-4 phone:p-5 ${editing ? 'animate-enter' : ''}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 ref={questionsTitle} tabIndex={-1} className="section-title">Did you attend {sessions.length === 1 ? 'this' : 'these'}?</h2>
+            <h2 ref={questionsTitle} className="section-title">Did you attend {sessions.length === 1 ? 'this' : 'these'}?</h2>
             <span className={`text-meta font-semibold ${complete ? 'text-present' : 'text-muted'}`}>{answered} of {sessions.length} answered</span>
           </div>
           <p className="mt-1.5 text-small text-muted">
