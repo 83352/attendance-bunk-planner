@@ -8,8 +8,9 @@ import { SiteHeader } from "./SiteHeader";
 
 // The site is the portal-sync app; the earlier section-picker calculator and
 // admin panel live on the improved-main and portal branches.
+// The card and the icons are drawn by scripts/brand-assets.mjs; rerun it after changing the mark or the palette.
 const OG_IMAGE_ALT =
-  "dontbunk — the pixel percent mark beside the wordmark, over the line 'can i bunk today?'";
+  "dontbunk. Can I bunk today? Check your safe bunk count in seconds. Beside it, an example result: 79 periods you can bunk.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://dontbunk.vercel.app"),
@@ -34,21 +35,27 @@ export const metadata: Metadata = {
   },
 };
 
+// The browser bar matches the ink header in both schemes.
 export const viewport: Viewport = {
-  themeColor: "#111111",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#111111" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
+  colorScheme: "light dark",
 };
 
 import { Anton, Inter, JetBrains_Mono } from 'next/font/google';
 
 // next/font exposes each face under its own variable; tokens.css maps them onto
-// the --font-display / --font-sans / --font-term theme keys the utilities use.
+// the --font-display / --font-sans / --font-mono theme keys the utilities use.
+// Mono is only for small machine facts (the roll number, the stamp), so it isn't preloaded.
 const fontDisplay = Anton({ subsets: ['latin'], weight: '400', variable: '--font-anton' });
 const fontSans = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const fontTerm = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains' });
+const fontMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains', preload: false });
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" className={`${fontDisplay.variable} ${fontSans.variable} ${fontTerm.variable}`}>
+    <html lang="en-GB" className={`${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable}`}>
       <body>
         {SITE_UNDER_MAINTENANCE ? (
           <>

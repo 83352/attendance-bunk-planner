@@ -1,16 +1,22 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { isStalePage } from '@/lib/action-errors';
 import { subjectRows } from '@/lib/portal/subject-status';
 import { ChevronDownIcon } from '../icons';
+import { Phrases } from '../Phrases';
 import { fetchSubjects, type SubjectsState } from './actions';
 
 /** `stale`: this tab is from before a deploy and can't reach the new server until it's reloaded. */
-type Phase = 'idle' | 'loading' | 'waiting' | 'stale' | SubjectsState['status'];
+export type SubjectsPhase = 'idle' | 'loading' | 'waiting' | 'stale' | SubjectsState['status'];
+type Phase = SubjectsPhase;
+type Subjects = Extract<SubjectsState, { status: 'ready' }>['subjects'];
 
 /** After this long we stop showing a plain loader and say CampX is being slow. */
 const SLOW_NOTICE_MS = 8_000;
+
+/** Widths of the loading rows' name and count bars, varied so they read as a list. */
+const SKELETON_ROWS = [['58%', '34%'], ['44%', '28%'], ['66%', '31%']] as const;
 
 /**
  * Every subject's attendance against the target, lowest first. A closed
@@ -18,17 +24,17 @@ const SLOW_NOTICE_MS = 8_000;
  * lately), so it is only fetched when the student opens this, never with the
  * first screen.
  */
-export function SubjectsCard({ semNo, target, available, onLateIssue, delayMs = 0 }: {
+export function SubjectsCard({ semNo, target, available, onLateIssue, preview }: {
   semNo: number;
   target: number;
   /** False when the sign-in wasn't kept (the server has no SESSION_SECRET): there is nothing to fetch the subjects with. */
   available: boolean;
-  /** Entrance delay, so it arrives just after the result. */
-  delayMs?: number;
   onLateIssue: (kind: 'no-cookie' | 'rejected' | 'maintenance') => void;
+  /** Dev states page only: open in a fixed phase, without fetching. */
+  preview?: { phase: SubjectsPhase; subjects?: Subjects };
 }) {
-  const [phase, setPhase] = useState<Phase>('idle');
-  const [subjects, setSubjects] = useState<Extract<SubjectsState, { status: 'ready' }>['subjects']>([]);
+  const [phase, setPhase] = useState<Phase>(preview?.phase ?? 'idle');
+  const [subjects, setSubjects] = useState<Subjects>(preview?.subjects ?? []);
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = async () => {
@@ -54,70 +60,90 @@ export function SubjectsCard({ semNo, target, available, onLateIssue, delayMs = 
   const rows = subjectRows(subjects, target);
   const below = rows.filter((row) => row.belowTarget).length;
   const busy = phase === 'loading' || phase === 'waiting';
+  // The closed row says how it went, so a failure still shows once the student folds it away.
+  const status =
+    phase === 'ready' ? (below > 0 ? `${below} below ${target}%` : `All at or above ${target}%`)
+    : !available ? 'Not available right now'
+    : phase === 'slow' || phase === 'error' ? 'Couldn’t load'
+    : phase === 'stale' ? 'Reload to see them'
+    : 'See each subject';
 
   return (
     <details
-      className="group card animate-rise"
-      style={{ animationDelay: `${delayMs}ms` }}
-      onToggle={(event) => { if (available && (event.currentTarget as HTMLDetailsElement).open && phase === 'idle') void load(); }}
+      className="group slip"
+      open={preview ? true : undefined}
+      onToggle={(event) => { if (available && !preview && (event.currentTarget as HTMLDetailsElement).open && phase === 'idle') void load(); }}
     >
-      <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2 p-4 phone:px-5">
-        <span className="heading text-[17px]">Subjects</span>
-        <span className={`font-term text-[12px] font-bold ${phase === 'ready' ? (below > 0 ? 'text-error' : 'text-success') : 'text-muted'}`}>
-          {phase === 'ready' ? (below > 0 ? `${below} below ${target}%` : `All at or above ${target}%`) : available ? 'See each subject' : 'Not available right now'}
-          <ChevronDownIcon size={10} className="ml-2 align-[-1px] transition-transform duration-200 group-open:rotate-180" />
+      <summary className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 pr-3.5 pl-4 transition-colors duration-150 hover:bg-tile">
+        <span className="section-title">Subjects</span>
+        <span className={`inline-flex items-center gap-[7px] text-small leading-none font-semibold ${phase === 'ready' ? (below > 0 ? 'text-error' : 'text-present') : 'text-muted'}`}>
+          {status}
+          <ChevronDownIcon size={13} className="transition-transform duration-320 ease-out group-open:rotate-180" />
         </span>
       </summary>
 
-      <div className="border-t border-edge p-4 phone:p-5">
+      <div className="border-t border-rule px-4 pt-3.5 pb-4">
         {!available && (
-          <p className="m-0 font-term text-[13px] leading-[1.5] text-muted">
+          <p className="text-[14px] leading-[1.45] text-muted normal-nums">
             Subjects need a kept sign-in, which isn&rsquo;t available right now. Your result doesn&rsquo;t depend on them.
           </p>
         )}
+
         {busy && (
           <div role="status" aria-live="polite" className="grid gap-3">
-            <div className="h-0.5 overflow-hidden rounded-full bg-edge/40" aria-hidden="true">
-              <div className="indeterminate-bar h-full w-1/3 rounded-full bg-link" />
+            <div aria-hidden="true" className="h-0.5 overflow-hidden bg-rule">
+              <div className="indeterminate-bar h-full w-1/3 bg-ink" />
             </div>
-            <p className="m-0 flex items-center gap-2 font-term text-[13px] text-muted">
+            <p className="flex items-center gap-2 text-small text-muted">
               {phase === 'waiting' ? 'CampX is taking longer than usual' : 'Loading your subjects'}
               <span aria-hidden="true" className="inline-flex gap-1">
                 <i className="dot-pulse" /><i className="dot-pulse" style={{ animationDelay: '.15s' }} /><i className="dot-pulse" style={{ animationDelay: '.3s' }} />
               </span>
             </p>
-            {phase === 'waiting' && <p className="m-0 font-term text-[12px] text-muted">Your result doesn&rsquo;t depend on it. Keep this open or come back later.</p>}
-            <div className="grid gap-2" aria-hidden="true">
-              {[0, 1, 2].map((index) => <div key={index} className="shimmer h-[58px]" style={{ animationDelay: `${index * 0.12}s` }} />)}
+            {phase === 'waiting' && <p className="text-caption text-muted">Your result doesn&rsquo;t depend on it. Keep this open or come back later.</p>}
+            {/* Three placeholder rows in the list's own shape: a name and a percentage, then the count line. The row's --delay staggers its bars. */}
+            <div aria-hidden="true" className="divide-y divide-rule">
+              {SKELETON_ROWS.map(([name, count], index) => (
+                <div key={index} className="flex h-12 flex-col justify-center gap-2" style={{ '--delay': `${index * 0.12}s` } as CSSProperties}>
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="skeleton h-3" style={{ width: name }} />
+                    <div className="skeleton h-3 w-11" />
+                  </div>
+                  <div className="skeleton h-2.5" style={{ width: count }} />
+                </div>
+              ))}
             </div>
           </div>
         )}
 
         {phase === 'stale' && (
-          <div role="alert" className="animate-rise grid justify-items-start gap-3 font-term text-[13px] leading-[1.5]">
-            <p className="m-0">dontbunk was just updated. Reload the page to see your subjects.</p>
-            <button type="button" onClick={() => window.location.reload()} className="chip">Reload</button>
+          <div role="alert" className="grid animate-enter justify-items-start gap-3 text-[14px] leading-[1.45]">
+            <p>dontbunk was just updated. Reload the page to see your subjects.</p>
+            <button type="button" onClick={() => window.location.reload()} className="btn-secondary">Reload</button>
           </div>
         )}
 
         {(phase === 'slow' || phase === 'error') && (
-          <div role="alert" className="animate-rise grid justify-items-start gap-3 font-term text-[13px] leading-[1.5]">
-            <p className="m-0">{phase === 'slow' ? 'CampX didn’t answer in time.' : 'Couldn’t load the subjects.'}</p>
-            <button type="button" onClick={() => void load()} className="chip">Try again</button>
+          <div role="alert" className="grid animate-enter justify-items-start gap-3 text-[14px] leading-[1.45]">
+            <p>{phase === 'slow' ? 'CampX didn’t answer in time.' : 'Couldn’t load the subjects.'}</p>
+            <button type="button" onClick={() => void load()} className="btn-secondary">Try again</button>
           </div>
         )}
 
         {phase === 'ready' && (
-          <ul className="m-0 grid list-none gap-2 p-0">
+          <ul className="divide-y divide-rule">
             {rows.map((row, index) => (
-              <li key={row.name} style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }} className={`animate-rise rounded-[var(--ui-radius-sm)] border p-3 ${row.belowTarget ? 'border-error bg-danger-bg' : 'border-edge'}`}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className={`font-term text-[14px] font-bold leading-[1.3] ${row.belowTarget ? 'text-error' : ''}`}>{row.name}</span>
-                  <span className={`shrink-0 font-term text-[14px] font-bold tabular-nums ${row.belowTarget ? 'text-error' : ''}`}>{row.percentage.toFixed(2)}%</span>
+              <li key={row.name} style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }} className="animate-enter py-3 first:pt-0 last:pb-0">
+                <div className="flex items-baseline justify-between gap-4">
+                  {/* min-w-0: a name longer than the row wraps (breaking a very long word) beside the percentage, never under or past it. */}
+                  <span className="min-w-0 text-[14px] leading-[1.3] font-semibold">{row.name}</span>
+                  <span className={`shrink-0 text-[14px] leading-[1.3] font-bold ${row.belowTarget ? 'text-error' : ''}`}>{row.percentage.toFixed(2)}%</span>
                 </div>
-                <p className={`m-0 mt-0.5 font-term text-[12px] ${row.belowTarget ? 'text-error' : 'text-muted'}`}>
-                  {row.attended} of {row.held} attended
-                  {row.belowTarget && (row.classesNeeded === null ? ' · can’t reach this target' : ` · needs ${row.classesNeeded} more ${row.classesNeeded === 1 ? 'period' : 'periods'} in a row`)}
+                <p className={`mt-0.5 text-caption ${row.belowTarget ? 'text-error' : 'text-muted'}`}>
+                  <Phrases parts={[
+                    `${row.attended} of ${row.held} attended`,
+                    row.belowTarget && (row.classesNeeded === null ? 'can’t reach this target' : `needs ${row.classesNeeded} more ${row.classesNeeded === 1 ? 'period' : 'periods'} in a row`),
+                  ]} />
                 </p>
               </li>
             ))}

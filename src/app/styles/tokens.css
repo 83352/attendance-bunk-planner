@@ -1,371 +1,657 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    interpolate-size: allow-keywords;
-  }
-  /* No grey flash on tap (every control has its own press state) and no double-tap zoom delay. */
-  button, summary, a, [role="button"] {
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-  }
-  /* Fewer one-word last lines in body copy. */
-  p { text-wrap: pretty; }
-}
+/* ===========================================================================
+   dontbunk's design system: one CSS-first theme, light and dark.
+   Light is cream paper and black ink; dark follows prefers-color-scheme with
+   the same job for every colour (see DESIGN.md). Utilities read from here.
+=========================================================================== */
 
-/* ---------------------------------------------------------------------------
-   Design tokens for the single, retro-paper light theme. Every utility that
-   references them (bg-cream, text-black, shadow-hard, …) reads from here.
---------------------------------------------------------------------------- */
 @theme {
-  --color-black: #111111;        /* ink / borders */
-  --color-cream: #f5f2e9;        /* page background */
-  --color-paper: #fffdf7;        /* card background */
-  --color-orange: #ff4b00;
-  --color-red: #f21d2f;
-  --color-lime: #b7f14a;
-  --color-green: #46e34d;
-  --color-grey: #707076;         /* muted text on inputs; darkened from #9a9aa0 to clear 4.5:1 contrast on white */
-  --color-line: #d8d4ca;         /* hairlines */
-  --color-surface: #ffffff;
-  --color-muted: #55555a;
-  --color-mint: #d9f3e3;
-  --color-card: #ffffff;
-  --color-cal-off: #f3f7f6;
-  --color-cal-cell: #ffffff;     /* raised day cell inside a month panel */
-  --color-cal-cell-border: #111111;
-  /* Calendar exception days: tints of the site's own palette (not generic
-     pastel defaults), all reusing a solid black cell border like every other
-     bordered box on the site rather than a colored one. */
-  /* Slate, not red: red is reserved for absences, so a day off can never be mistaken for one. */
-  --color-holiday-bg: #e4e9f1; --color-holiday-ink: #3a4a66;
-  --color-exam-bg: #dcf0ec;      --color-exam-ink: #1b6b5f;
-  /* Neutral grey rather than another green/teal tint — a working Saturday
-     is an administrative fact, not "good" or "bad" like the other two, and
-     grey keeps it from being confused with the exam color at a glance. */
-  --color-special-bg: #f3e6b8;   --color-special-ink: #5c4700;
-  --color-teal: #1b6f62;
-  --color-today: #55ad9b;
-  /* Marks a day the student has adjusted / has open. Deliberately not orange: orange is reserved for the primary action. */
-  --color-adjusted: #4338ca;
-  --color-success: #087d42;
-  --color-danger-bg: #ffd9d0;    --color-danger-ink: #a00d1e;
-  --color-warning-bg: #fff0e8;
-  --color-link: #087d42;
-  --color-error: #a00d1e;
-  --color-hero-danger: #d81a2a;  --color-hero-danger-ink: #ffffff; /* darkened from #f21d2f so white body text clears 4.5:1 */
-  /* Result hero severity tiers: lime (safe) -> yellow -> orange -> red (hero-danger, above). Both new tiers use black ink at 8:1+ contrast. */
-  --color-hero-yellow: #f4d035; --color-hero-yellow-ink: #111111;
-  --color-hero-orange: #ff8c1a; --color-hero-orange-ink: #111111;
-  --color-code-bg: #111111;      --color-code-border: #111111;
-  /* Active section chip: a neon block with black type and a hard shadow. */
-  --color-chip-bg: #b7f14a;
-  --color-chip-ink: #111111;
-  --color-chip-border: #111111;
-  --color-chip-shadow: rgba(19, 35, 43, 1);
+  /* Only this palette exists: an off-palette class (text-black, bg-white,
+     text-red-500) generates nothing, so a stray default can't slip in. */
+  --color-*: initial;
 
-  /* Added for theming: things that used to be hard-coded literals. A theme
-     are the single place to restyle them. */
-  --color-edge: #111111;         /* borders and dividers (ink in the paper look, a hairline in the others) */
-  --color-on-accent: #111111;    /* text on the orange primary button */
-  --color-lime-ink: #14261c;     /* text on the lime (safe) tier */
-  --color-header-bg: #111111;
+  /* Ground and ink */
+  --color-ground: #f5f2e9;      /* the page: cream */
+  --color-panel: #fffdf7;       /* panels: paper */
+  --color-field: #ffffff;       /* inputs */
+  --color-ink: #111111;         /* text */
+  --color-edge: #111111;        /* borders */
+  --color-shadow: #111111;      /* the hard offset shadow */
+  --color-muted: #55555a;       /* secondary text, 7.3:1 on panel */
+  --color-faint: #6a6a70;       /* days without college, placeholders: 4.5:1 and up, tiles included */
+  --color-rule: #d8d4ca;        /* hairlines inside a panel */
+  --color-tile: #f0ece1;        /* a calendar day with classes */
+  --color-skeleton: #e6e1d3;
+  --color-scrim: rgb(17 17 17 / .55);
+
+  /* Brand: lime is the safe tier and the wordmark; orange is the primary action and nothing else. */
+  --color-lime: #b7f14a;
+  --color-lime-ink: #14261c;
+  --color-orange: #ff4b00;
+  --color-on-orange: #111111;
+
+  /* Result tiers, always judged at 75% (see result-tier.ts). */
+  --color-tier-lime: #b7f14a;   --color-tier-lime-ink: #14261c;
+  --color-tier-yellow: #f4d035; --color-tier-yellow-ink: #111111;
+  --color-tier-orange: #ff8c1a; --color-tier-orange-ink: #111111;
+  --color-tier-red: #d81a2a;    --color-tier-red-ink: #ffffff;
+
+  /* Data: one job each. Red only ever means absent, or an error. */
+  --color-present: #077a40;     /* 4.6:1 on a tile */
+  --color-amber: #b56d00;       /* bunked: marks and dashed borders (graphic, 3:1 and up) */
+  --color-amber-ink: #6b4300;   /* bunked: text */
+  --color-absent: #c8102e;
+  --color-error: #a00d1e;
+  --color-error-tint: #ffe1da;
+
+  /* Day types. Slate, not red, for a holiday: red is kept for absences. */
+  --color-holiday: #dce3ee;  --color-holiday-ink: #34445f;
+  --color-exam: #d6efe9;     --color-exam-ink: #17675a;
+  --color-saturday: #f3e4ad; --color-saturday-ink: #574300;
+
+  /* The site header */
+  --color-header: #111111;
   --color-header-ink: #f5f2e9;
   --color-header-accent: #b7f14a;
-  --color-disabled-bg: #e0e0e0;
-  --color-disabled-ink: #888888;
-  --color-disabled-edge: #aaaaaa;
-  --color-skeleton: #e6e1d3;
-  --color-amber: #e8a317;        /* a day with a bunked period */
-  --color-bunked-bg: #fdf0cf;    --color-bunked-ink: #6b4a00; /* the Bunked chip: amber everywhere, red stays for Absent */
-  --color-present: #087d42;      /* attendance chips */
-  --color-present-bg: #d9f3e3;
+  --color-header-rule: #111111;
 
-  --shadow-color: rgba(19, 35, 43, 1);
-  --shadow-soft: rgba(19, 35, 43, .15);
-  --shadow-ring: rgba(19, 35, 43, .06);
-  --shadow-hard: 5px 5px 0 var(--shadow-color);
-  --shadow-hard-sm: 2px 2px 0 var(--shadow-color);
-  --shadow-hard-md: 4px 4px 0 var(--shadow-color);
-  --shadow-pop: 0 8px 24px var(--shadow-soft), 0 0 0 1px var(--shadow-ring);
+  /* The hard offset shadow belongs to two things only: the answer and the primary action. */
+  --shadow-*: initial;
+  --shadow-hard: 5px 5px 0 var(--color-shadow);
+  --shadow-hard-btn: 4px 4px 0 var(--color-shadow);
+  --shadow-hard-sm: 3px 3px 0 var(--color-shadow);
 
+  /* One job per face: Anton for the numbers and titles, Inter for reading and pressing, mono for machine facts. */
+  --font-display: var(--font-anton), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
+  /* The type scale. 11px is the floor. */
+  --text-micro: 11px;    --text-micro--line-height: 1;
+  --text-meta: 12px;     --text-meta--line-height: 1.3;
+  --text-caption: 12.5px; --text-caption--line-height: 1.3;
+  --text-small: 13.5px;  --text-small--line-height: 1.4;
+  --text-body: 15px;     --text-body--line-height: 1.5;
+  --text-lead: 17px;     --text-lead--line-height: 1.3;
+  --text-stat: 30px;     --text-stat--line-height: 1;
+  --text-h1: 28px;       --text-h1--line-height: 1;
+  --text-h1-lg: 40px;    --text-h1-lg--line-height: 1;
+  --text-hero: 96px;     --text-hero--line-height: .9;
 
-  --font-display: var(--font-anton), Impact, "Arial Narrow", Arial, sans-serif;
-  --font-sans: var(--font-inter), Arial, Helvetica, sans-serif;
-  --font-term: var(--font-jetbrains), "Courier New", Courier, monospace;
-
+  /* `phone:` is min-width 650px: it means WIDE screens. Unprefixed classes are the real phone baseline. */
   --breakpoint-phone: 650px;
 
-  --animate-rise: rise 0.32s ease both;
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
+  /* Motion. Expo-out for almost everything; a spring (light overshoot, ~4.5%)
+     for things that arrive from off-screen or lift; a quick ease-in for exits. */
+  --ease-*: initial;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-press: cubic-bezier(.2, .7, .2, 1);
+  --ease-in: cubic-bezier(.5, 0, .75, 0);
+  --ease-spring: linear(0, 0.0401, 0.138, 0.2665, 0.4052, 0.5403, 0.663, 0.7683, 0.8544, 0.9215, 0.9713, 1.0059, 1.0281, 1.0404, 1.0455, 1.0454, 1.042, 1.0366, 1.0303, 1.0239, 1.018, 1.0128, 1.0084, 1.0049, 1.0023, 1.0004, 0.9991, 0.9984, 0.998, 0.9979, 1);
+
+  /* Content that arrives after the page is up (a tapped day, a loaded list,
+     an answer's result). Never on first-paint content. */
+  --animate-enter: enter .42s var(--ease-out) both;
+  @keyframes enter {
+    from { opacity: 0; translate: 0 10px; }
   }
-  /* Dialogs: a short settle, never through transparency (a half-faded panel reads as a rendering glitch). */
-  --animate-pop: pop 0.16s ease-out both;
-  @keyframes pop {
-    from { transform: translateY(8px) scale(.98); }
-    to { transform: translateY(0) scale(1); }
+  /* The answer arriving (a sign-in, the last question answered): it comes in flat on the page,
+     then lifts onto its hard shadow, the primary button's press played backwards. */
+  --animate-lift: lift .56s both;
+  @keyframes lift {
+    0% { opacity: 0; translate: 5px 13px; box-shadow: 0 0 0 var(--color-shadow); animation-timing-function: var(--ease-out); }
+    38% { opacity: 1; translate: 5px 5px; box-shadow: 0 0 0 var(--color-shadow); animation-timing-function: var(--ease-spring); }
   }
-  --animate-calendar-pop: calendar-pop 0.15s ease both;
-  @keyframes calendar-pop {
-    from { transform: translateY(-4px) scale(.97); }
-    to { transform: translateY(0) scale(1); }
+  /* Month change: slides in from the side it came from. */
+  --animate-month-next: month-next .34s var(--ease-out) both;
+  @keyframes month-next {
+    from { opacity: .15; translate: 18px 0; }
   }
-  --animate-flash: flash 0.6s ease-out both;
-  @keyframes flash {
-    0%   { filter: brightness(1) saturate(1); }
-    35%  { filter: brightness(1.12) saturate(1.15); }
-    100% { filter: brightness(1) saturate(1); }
+  --animate-month-prev: month-prev .34s var(--ease-out) both;
+  @keyframes month-prev {
+    from { opacity: .15; translate: -18px 0; }
   }
-  --animate-chip-pop: chip-pop .18s ease-out both;
-  @keyframes chip-pop {
-    0%   { transform: scale(1); }
-    50%  { transform: scale(.96); }
-    100% { transform: scale(1); }
-  }
-  --animate-month-in-next: month-in-next 0.22s ease-out both;
-  @keyframes month-in-next {
-    from { opacity: 0; transform: translateX(16px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-  /* Popovers (info tips): the individual translate/scale properties, so the
-     inline transform that keeps a tip on screen isn't overridden. */
-  --animate-tip: tip-in 0.14s ease-out both;
+  /* Popovers: individual translate/scale, so the inline left that keeps a tip on screen isn't overridden. */
+  --animate-tip: tip-in .22s var(--ease-out) both;
   @keyframes tip-in {
-    from { translate: 0 -4px; scale: .97; }
-    to { translate: 0 0; scale: 1; }
+    from { opacity: 0; translate: 0 -6px; scale: .97; }
+  }
+  /* A control that appears beside others (the calendar's Today): it fades in place, so nothing next to it moves. */
+  --animate-appear: fade-in .18s var(--ease-out) both;
+  /* A check that draws itself in, left to right, when an answer is picked. */
+  --animate-draw: draw .36s var(--ease-out) both;
+  @keyframes draw {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+  /* A picked choice gives a small bounce. */
+  --animate-press-pop: press-pop .34s var(--ease-spring) both;
+  @keyframes press-pop {
+    from { scale: .95; }
+  }
+  /* The install card rises from below the screen. */
+  --animate-sheet: sheet-up .62s var(--ease-spring) both;
+  @keyframes sheet-up {
+    from { translate: 0 calc(100% + 32px); }
+  }
+  /* The result band glows once when its number changes. */
+  --animate-flash: flash .7s var(--ease-out) both;
+  @keyframes flash {
+    35% { filter: brightness(1.1) saturate(1.15); }
   }
   /* "Signed in" dot: a soft ring that goes out a few times on arrival, then rests. */
-  --animate-status-ping: status-ping 1.8s ease-out 3;
+  --animate-status-ping: status-ping 1.8s var(--ease-out) 3;
   @keyframes status-ping {
     from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-present) 45%, transparent); }
     to { box-shadow: 0 0 0 7px transparent; }
   }
-  --animate-month-in-prev: month-in-prev 0.22s ease-out both;
-  @keyframes month-in-prev {
-    from { opacity: 0; transform: translateX(-16px); }
-    to { opacity: 1; transform: translateX(0); }
+  --animate-shake: shake .34s var(--ease-out);
+  @keyframes shake {
+    25% { translate: -3px 0; }
+    50% { translate: 3px 0; }
+    75% { translate: -2px 0; }
   }
 }
 
-/* Shape tokens (not colors, so not in @theme): how sharp/thick/raised the look is. */
-:root {
-  --ui-radius: 0px;
-  --ui-radius-sm: 0px;
-  --ui-border: 3px;
-  --ui-border-sm: 2px;
-  --shadow-btn: 4px 4px 0 var(--color-black);
-  --shadow-btn-hover: 6px 6px 0 var(--color-black);
-  --shadow-btn-active: 1px 1px 0 var(--color-black);
-  --lift: -2px;
-  --press: 3px;
-  --display-transform: uppercase;
-  --display-tracking: .5px;
-  --display-weight: 900;
+/* Dark: the same job for every colour, contrast-checked (text 4.5:1 and up, marks 3:1 and up).
+   Lime, orange and the tier bands keep their light values; they carry their own ink. */
+@media (prefers-color-scheme: dark) {
+  /* data-scheme="light" on <html> keeps the light palette (the /dev/states preview's scheme=light). */
+  :root:not([data-scheme="light"]) {
+    --color-ground: #121110;
+    --color-panel: #1b1a17;
+    --color-field: #23211d;
+    --color-ink: #f2eee3;
+    --color-edge: #f2eee3;
+    --color-shadow: #f2eee3;
+    --color-muted: #a8a59c;
+    --color-faint: #8e8b83;
+    --color-rule: #34322c;
+    --color-tile: #262420;
+    --color-skeleton: #2c2a25;
+    --color-scrim: rgb(0 0 0 / .66);
+
+    --color-present: #4cc38a;
+    --color-amber: #e8a317;
+    --color-amber-ink: #f2bd55;
+    --color-absent: #ff6b6b;
+    --color-error: #ff8a80;
+    --color-error-tint: #3d1a1a;
+
+    --color-holiday: #26303f;  --color-holiday-ink: #b9c7dd;
+    --color-exam: #153631;     --color-exam-ink: #84d4c2;
+    --color-saturday: #3b3115; --color-saturday-ink: #e5c55e;
+
+    /* As dark as it goes: the page is near black too, so the bar needs every step it can get (with its rule). */
+    --color-header: #000000;
+    --color-header-ink: #f2eee3;
+    --color-header-rule: #34322c;
+  }
 }
 
-/* Native widgets (scrollbars, date pickers) follow the light theme. */
-html { color-scheme: light; }
-/* The page itself needs a colour: every card, label and heading assumes ink on cream, and without this they inherit whatever the browser's canvas is. */
-body { background: var(--color-cream); color: var(--color-black); }
-
-/* Every dialog settles in (transform only, never a fade on the panel itself) over a backdrop that dims in. */
-dialog[open] { animation: var(--animate-pop); }
-dialog[open]::backdrop { animation: backdrop-in .2s ease-out both; }
-@keyframes backdrop-in {
-  from { opacity: 0; }
+@layer base {
+  :root {
+    color-scheme: light dark;
+    interpolate-size: allow-keywords;
+  }
+  :root[data-scheme="light"] { color-scheme: light; }
+  html {
+    background: var(--color-ground);
+    scrollbar-color: color-mix(in srgb, var(--color-ink) 38%, transparent) transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* A modal dialog holds the page still behind it. No gutter is kept for the scrollbar this hides: with
+     classic scrollbars (Windows, Linux) a kept gutter shows as a strip of page colour beside the full-width
+     header on every page too short to scroll. The cost, on those screens only: opening a dialog over a page
+     that scrolls moves the page behind the scrim sideways by half a scrollbar. */
+  html:has(dialog:modal) { overflow: hidden; }
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* A word too long for its line (a subject name from the portal) breaks rather than pushing the page sideways.
+       Unlike `anywhere`, this leaves every box's minimum width alone, so nothing that fits today wraps differently. */
+    overflow-wrap: break-word;
+  }
+  ::selection { background: var(--color-lime); color: var(--color-lime-ink); }
+  /* No grey flash on tap (every control has its own press state) and no double-tap zoom delay. */
+  button, summary, a, label, [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  :where(input, textarea) { caret-color: var(--color-orange); }
+  :where(a) { text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  dialog { color: var(--color-ink); background-color: var(--color-panel); }
+  summary { list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  /* Fewer one-word last lines; balanced headings. */
+  p, li { text-wrap: pretty; }
+  h1, h2, h3 { text-wrap: balance; }
 }
 
-/* Dropdowns (<details>) slide open and closed instead of snapping. Browsers
-   without ::details-content just open instantly, as before. */
+/* Keyboard focus: a 3px ink ring set off by a gap of whatever is behind it,
+   so it shows on the orange button and the coloured tier bands alike. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+/* tabindex="-1" means only script focuses it (a dialog's title), never the Tab key: no ring, not even the browser's own. */
+:where([tabindex="-1"]):focus-visible { outline: none; }
+/* On the ink header an ink ring would vanish: use the header's lime there. */
+:where(.site-header) :where(a, button, summary, [tabindex]):focus-visible {
+  outline-color: var(--color-header-accent);
+}
+
+/* ---------------------------------------------------------------------------
+   Dialogs: interruptible transitions. Panels move, never fade (a half-clear
+   panel reads as a glitch); the scrim fades. Bottom sheets on phones rise.
+--------------------------------------------------------------------------- */
+dialog {
+  translate: 0 0;
+  scale: 1;
+  transition: translate .42s var(--ease-spring), scale .42s var(--ease-spring);
+}
+@starting-style {
+  dialog[open] { translate: 0 18px; scale: .97; }
+}
+dialog::backdrop {
+  background-color: var(--color-scrim);
+  transition: opacity .28s var(--ease-out);
+}
+@starting-style {
+  dialog[open]::backdrop { opacity: 0; }
+}
+/* Closing animates only where the dialog can stay in the top layer while it
+   does (`overlay`); elsewhere it closes at once rather than jump in place. */
+@supports (overlay: auto) {
+  dialog {
+    transition:
+      translate .42s var(--ease-spring), scale .42s var(--ease-spring),
+      display .42s allow-discrete, overlay .42s allow-discrete;
+  }
+  dialog:not([open]) {
+    translate: 0 12px;
+    scale: .98;
+    transition-duration: .16s;
+    transition-timing-function: var(--ease-in);
+  }
+  dialog::backdrop {
+    transition: opacity .28s var(--ease-out), display .28s allow-discrete, overlay .28s allow-discrete;
+  }
+  dialog:not([open])::backdrop { opacity: 0; transition-duration: .16s; }
+}
+/* A sheet on phones: pinned to the bottom edge, it rises from below the screen. */
+@media (width < 650px) {
+  dialog.sheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: min(88dvh, 100% - 24px);
+    border-inline-width: 0;
+    border-bottom-width: 0;
+    box-shadow: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @starting-style {
+    dialog.sheet[open] { translate: 0 100%; scale: 1; }
+  }
+  @supports (overlay: auto) {
+    dialog.sheet:not([open]) { translate: 0 100%; scale: 1; transition-duration: .24s; }
+  }
+}
+
+/* <details> slide open and closed. Browsers without ::details-content open instantly. */
 details::details-content {
   block-size: 0;
   overflow-y: clip;
-  transition: block-size .26s cubic-bezier(.2, .7, .2, 1), content-visibility .26s allow-discrete;
+  transition: block-size .32s var(--ease-out), content-visibility .32s allow-discrete;
 }
 details[open]::details-content { block-size: auto; }
 
-/* ---------------------------------------------------------------------------
-   Repeated multi-property patterns, promoted to utilities so JSX stays
-   readable. Everything else lives inline in the components.
---------------------------------------------------------------------------- */
-@utility btn-calculate {
-  display: block;
-  width: 100%;
-  /* Scales smoothly from phone (48px / 16px) to desktop (64px / 18px). */
-  min-height: clamp(48px, 6.5vw, 64px);
-  padding: clamp(12px, 1.8vw, 18px) clamp(12px, 1.6vw, 16px);
-  border: var(--ui-border) solid var(--color-btn-edge, var(--color-edge));
-  border-radius: var(--ui-radius-sm);
-  background: var(--color-orange);
-  color: var(--color-on-accent);
-  cursor: pointer;
-  box-shadow: var(--shadow-btn);
-  font-family: var(--font-display, Impact, "Arial Narrow", Arial, sans-serif);
-  font-weight: var(--display-weight);
-  font-size: clamp(16px, 1.8vw, 18px);
-  line-height: 1;
-  letter-spacing: clamp(.7px, .08vw, .9px);
-  text-align: center;
-  text-transform: var(--display-transform);
-  transition: transform .16s ease-out, box-shadow .16s ease-out, background .16s ease-out, color .16s ease-out;
+/* Anton's en dash is short enough to read as a hyphen in "11–16": widen it. */
+.rng {
+  display: inline-block;
+  margin-inline: .12em;
+  transform: scaleX(1.7);
 }
-@utility btn-calculate-hover {
-  @media (hover: hover), (any-hover: hover) {
-    &:hover:not(:disabled) {
-      transform: translate(var(--lift), var(--lift));
-      box-shadow: var(--shadow-btn-hover);
-    }
+
+/* ---------------------------------------------------------------------------
+   Components as utilities, so every screen shares them.
+--------------------------------------------------------------------------- */
+
+/* The one primary action per screen: orange, ink border, presses into its shadow. */
+@utility btn-primary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 20px;
+  border: 3px solid var(--color-edge);
+  background-color: var(--color-orange);
+  color: var(--color-on-orange);
+  box-shadow: 4px 4px 0 var(--color-shadow);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.005em;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: translate .2s var(--ease-out), box-shadow .2s var(--ease-out);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) { translate: -1px -1px; box-shadow: 5px 5px 0 var(--color-shadow); }
   }
   &:active:not(:disabled) {
-    transform: translate(var(--press), var(--press));
-    box-shadow: var(--shadow-btn-active);
+    translate: 3px 3px;
+    box-shadow: 1px 1px 0 var(--color-shadow);
+    transition-duration: .06s;
   }
-  & span {
-    float: right;
-    font-family: var(--font-sans, Arial, Helvetica, sans-serif);
-    font-weight: 900;
-    font-size: 18px;
-    line-height: .75;
-  }
+  /* The button moves on hover and press; this keeps where it was under the pointer, so a tap
+     at its very edge still lands and hover never flickers on and off. */
+  &::after { content: ""; position: absolute; inset: -6px -4px -4px -6px; }
+  /* Working (pending): it stays half pressed until the answer comes back. */
   &:disabled {
-    cursor: not-allowed;
-    transform: none;
-    background: var(--color-disabled-bg);
-    color: var(--color-disabled-ink);
-    border-color: var(--color-disabled-edge);
-    box-shadow: none;
+    cursor: progress;
+    translate: 2px 2px;
+    box-shadow: 2px 2px 0 var(--color-shadow);
   }
 }
-/* Shared building blocks used by the portal-sync page. */
-@utility heading {
-  font-family: var(--font-display, Impact, "Arial Narrow", Arial, sans-serif);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--display-tracking);
-  text-transform: var(--display-transform);
-  text-wrap: balance;
-}
-@utility card {
-  border: var(--ui-border) solid var(--color-edge);
-  border-radius: var(--ui-radius);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-hard);
-}
-@utility field {
-  min-height: 44px;
-  width: 100%;
-  border: var(--ui-border-sm) solid var(--color-edge);
-  border-radius: var(--ui-radius-sm);
-  background: var(--color-surface);
-  color: var(--color-black);
-  padding: 0 12px;
-  font-family: var(--font-sans);
-  font-size: 15px;
-}
-/* Small bordered button: used for chips, segmented toggles, secondary actions. */
-@utility chip {
-  min-height: 44px;
+
+/* Secondary: paper, 2px ink border. A pressed choice (aria-pressed) fills with ink. */
+@utility btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   min-width: 44px;
-  cursor: pointer;
-  border: var(--ui-border-sm) solid var(--color-edge);
-  border-radius: var(--ui-radius-sm);
-  background: var(--color-surface);
-  color: var(--color-black);
-  padding: 0 12px;
-  font-family: var(--font-term);
-  font-size: 13px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--color-edge);
+  background-color: var(--color-panel);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
   font-weight: 700;
-  transition: background-color .14s ease-out, border-color .14s ease-out, color .14s ease-out, transform .12s ease-out, opacity .14s ease-out;
-  /* Hover only where a real pointer hovers: on touch screens :hover sticks after a tap. */
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .16s var(--ease-out), color .16s var(--ease-out), translate .2s var(--ease-out), opacity .16s;
   @media (hover: hover) and (pointer: fine) {
-    &:hover:not(:disabled):not([aria-pressed="true"]) { background-color: var(--color-cream); }
+    &:hover:not(:disabled):not([aria-pressed="true"]) { background-color: var(--color-tile); }
   }
-  &:active:not(:disabled) { transform: translateY(1px) scale(.97); }
-  /* A choice that has just been picked gives a small bounce. */
-  &[aria-pressed="true"] { animation: var(--animate-chip-pop); }
-  &:disabled { cursor: not-allowed; opacity: .5; }
+  &:active:not(:disabled) { translate: 0 1px; transition-duration: .06s; }
+  &[aria-pressed="true"] { background-color: var(--color-ink); color: var(--color-panel); }
+  &:disabled { cursor: default; opacity: .35; }
 }
+
+/* A confirming action: ink fill, paper text. */
+@utility btn-ink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--color-edge);
+  background-color: var(--color-ink);
+  color: var(--color-panel);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: translate .2s var(--ease-out), opacity .16s;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) { background-color: color-mix(in srgb, var(--color-ink) 86%, var(--color-panel)); }
+  }
+  &:active:not(:disabled) { translate: 0 1px; transition-duration: .06s; }
+  &:disabled { cursor: progress; opacity: .7; }
+}
+
+/* Quiet: an underlined text button or link for minor actions. */
+@utility btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  cursor: pointer;
+  transition: text-decoration-color .16s var(--ease-out);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { text-decoration-color: currentColor; }
+  }
+  &:active { text-decoration-color: currentColor; }
+  &:disabled { cursor: progress; opacity: .6; }
+}
+@utility btn-quiet-muted {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  cursor: pointer;
+  transition: text-decoration-color .16s var(--ease-out), color .16s var(--ease-out);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { color: var(--color-ink); text-decoration-color: currentColor; }
+  }
+  &:active { text-decoration-color: currentColor; }
+  &:disabled { cursor: progress; opacity: .6; }
+}
+
+/* The content column every page lines up on: header, main and footer alike.
+   One column of at most 600px; at 1024px and up, 1080px for the two-column signed-in page. */
+@utility page-column {
+  width: 100%;
+  max-width: 632px;
+  margin-inline: auto;
+  padding-inline: 16px;
+  @media (width >= 1024px) {
+    max-width: 1144px;
+    padding-inline: 32px;
+  }
+}
+
+/* Panels. A slip is every supporting block; a frame is the answer, the open questions and dialogs; a pop is a small popover. */
+@utility slip {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-edge);
+}
+@utility frame {
+  background-color: var(--color-panel);
+  border: 3px solid var(--color-edge);
+  box-shadow: 5px 5px 0 var(--color-shadow);
+}
+@utility pop {
+  background-color: var(--color-panel);
+  border: 2px solid var(--color-edge);
+  box-shadow: 3px 3px 0 var(--color-shadow);
+}
+
+@utility section-title {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+}
+
+/* Inputs: on focus the field lifts onto the hard shadow (the same mark as the answer). */
+@utility input-box {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: 2px solid var(--color-edge);
+  border-radius: 0;
+  background-color: var(--color-field);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  caret-color: var(--color-orange);
+  appearance: none;
+  transition: box-shadow .2s var(--ease-out), border-color .16s var(--ease-out);
+  &::placeholder { color: var(--color-faint); }
+  &:focus-visible { outline: none; box-shadow: 4px 4px 0 var(--color-shadow); }
+  &[aria-invalid="true"] { border-color: var(--color-error); }
+  &[aria-invalid="true"]:focus-visible { box-shadow: 4px 4px 0 var(--color-error); }
+}
+/* Add when an error first appears: a short shake. */
+@utility input-error {
+  animation: var(--animate-shake);
+}
+
+/* A square checkbox: lime when ticked, with an ink check that springs in. */
+@utility check-box {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--color-edge);
+  border-radius: 0;
+  background-color: var(--color-field);
+  cursor: pointer;
+  transition: background-color .16s var(--ease-out);
+  &::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background-color: var(--color-lime-ink);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='square'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    scale: 0;
+    transition: scale .3s var(--ease-spring);
+  }
+  &:checked { background-color: var(--color-lime); }
+  &:checked::before { scale: 1; }
+  &:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+}
+
+/* Extends a small control's tap area to about 44px without moving anything. */
+@utility hit-area {
+  position: relative;
+  &::before { content: ""; position: absolute; inset: -13px; }
+}
+
+/* Loading placeholders: a soft sweep (a composited translate), staggered with --delay. */
 @utility skeleton {
-  background: var(--color-skeleton);
-  border-radius: var(--ui-radius-sm);
-  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-skeleton);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    translate: -100% 0;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-panel) 55%, transparent), transparent);
+    animation: shimmer 1.6s var(--ease-press) infinite;
+    animation-delay: var(--delay, 0s);
+  }
 }
-@keyframes skeleton-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .55; }
+@keyframes shimmer {
+  to { translate: 100% 0; }
 }
-/* Loading states: a soft sweep over placeholder blocks, a slim sliding bar, and three breathing dots. Reduced-motion users get them nearly still (see the global rule). */
-@utility shimmer {
-  border-radius: var(--ui-radius-sm);
-  background: linear-gradient(100deg, var(--color-skeleton) 30%, color-mix(in srgb, var(--color-skeleton) 55%, var(--color-paper)) 50%, var(--color-skeleton) 70%);
-  background-size: 250% 100%;
-  animation: shimmer-sweep 1.6s ease-in-out infinite;
-}
-@keyframes shimmer-sweep {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
-}
+/* A slim sliding bar for a load that takes a while. */
 @utility indeterminate-bar {
   animation: indeterminate-slide 1.4s cubic-bezier(.4, 0, .2, 1) infinite;
 }
 @keyframes indeterminate-slide {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(300%); }
+  from { translate: -100% 0; }
+  to { translate: 300% 0; }
 }
+/* Three breathing dots after "Signing in", "Loading your subjects"… */
 @utility dot-pulse {
   display: inline-block;
   width: 5px;
   height: 5px;
   border-radius: 9999px;
-  background: currentColor;
+  background-color: currentColor;
   animation: dot-breathe 1.2s ease-in-out infinite;
 }
 @keyframes dot-breathe {
-  0%, 80%, 100% { opacity: .25; transform: scale(.8); }
-  40% { opacity: 1; transform: scale(1); }
+  0%, 80%, 100% { opacity: .25; scale: .8; }
+  40% { opacity: 1; scale: 1; }
 }
 
-/* Keyboard focus: a black ring set off by a gap of whatever is behind it, so
-   it shows on the orange button and the coloured result tiers alike. */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-edge);
-  outline-offset: 3px;
-}
-/* On the black site header a black ring would vanish: use the header's lime accent there. */
-:where(header) :where(a, button, summary, [tabindex]):focus-visible {
-  outline-color: var(--color-header-accent);
-}
-/* Error state for the sign-in inputs. Pair with a red error message. */
-@utility input-error {
-  border-color: var(--color-error) !important;
-  box-shadow: 2px 2px 0 var(--color-error) !important;
-  animation: shake .32s ease-out;
-}
-/* Native invalid styling for plain forms. A form that manages its own error
-   state can opt out with data-managed-validation. */
-input:user-invalid:not([data-managed-validation]) {
-  border-color: var(--color-error) !important;
-  box-shadow: 2px 2px 0 var(--color-error) !important;
-}
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25%      { transform: translateX(-3px); }
-  50%      { transform: translateX(3px); }
-  75%      { transform: translateX(-2px); }
-}
+/* Native invalid styling for plain forms; a form that manages its own errors opts out with data-managed-validation. */
+input:user-invalid:not([data-managed-validation]) { border-color: var(--color-error); }
+
+/* Saved answers (SyncedResult): until the page is interactive, an inline check marks the result's grid when
+   every question already has an answer, and the answered view's stand-ins show in place of the questions. */
+:not([data-kept-answers]) > [data-until-read="kept"],
+[data-kept-answers] > [data-until-read="questions"] { display: none; }
+
+/* Reduced motion: nothing slides, scales, bounces or loops. What arrives fades in, state changes
+   are instant, loading shows as a steady pulse of tint, and numbers land on their value at once. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+  :root {
+    --animate-enter: fade-in .2s var(--ease-out) both;
+    --animate-lift: fade-in .2s var(--ease-out) both;
+    --animate-month-next: fade-in .2s var(--ease-out) both;
+    --animate-month-prev: fade-in .2s var(--ease-out) both;
+    --animate-tip: fade-in .12s var(--ease-out) both;
+    --animate-draw: fade-in .16s var(--ease-out) both;
+    --animate-sheet: fade-in .2s var(--ease-out) both;
+    --animate-press-pop: none;
+    --animate-shake: none;
+    --animate-status-ping: none;
   }
+  *, *::before, *::after, ::backdrop {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+  /* A dialog's panel appears in place, but the page still dims rather than blinks to dark:
+     a change of light, not of place. Closing stays instant, so Close answers at once. */
+  dialog::backdrop { transition-duration: .2s !important; }
+  .skeleton::after { animation: none; }
+  .indeterminate-bar { width: 100%; animation: dot-fade 1.4s ease-in-out infinite; }
+  .dot-pulse { animation-name: dot-fade; }
 }
-@utility eyebrow-text {
-  font-family: var(--font-term, "Courier New", Courier, monospace);
-  text-transform: uppercase;
-  letter-spacing: .55px;
-  font-weight: 900;
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes dot-fade {
+  0%, 80%, 100% { opacity: .25; }
+  40% { opacity: 1; }
 }

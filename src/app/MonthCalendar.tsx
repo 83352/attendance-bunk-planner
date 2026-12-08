@@ -38,7 +38,8 @@ type MonthCalendarProps = {
 export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates, answerableKeys, onAnswer }: MonthCalendarProps) {
   const bounds = semesterBounds(timetable, overrides);
   const [viewKey, setViewKey] = useState<number | null>(null);
-  const [direction, setDirection] = useState<'next' | 'prev'>('next');
+  // Null until the student changes month: the first paint is already in place, so it doesn't slide in.
+  const [direction, setDirection] = useState<'next' | 'prev' | null>(null);
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
   const sessionsByDate = useMemo(() => {
     const map = new Map<string, PortalTimetableSession[]>();
@@ -58,7 +59,7 @@ export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates
   const viewMonth = ((clampedKey % 12) + 12) % 12;
 
   const data = portalMonthData(timetable, overrides, bounds, viewYear, viewMonth, todayIso, needsAnswerDates);
-  const animateClass = direction === 'next' ? 'animate-month-in-next' : 'animate-month-in-prev';
+  const animateClass = direction === 'next' ? 'animate-month-next' : direction === 'prev' ? 'animate-month-prev' : '';
   const goTo = (nextKey: number, dir: 'next' | 'prev') => {
     setDirection(dir);
     setViewKey(nextKey);
@@ -67,18 +68,21 @@ export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 key={clampedKey} className={`m-0 heading text-[20px] leading-none ${animateClass}`}>{MONTH_NAMES[viewMonth]} {viewYear}</h2>
+      {/* The title sits 4px in from the tiles' edge, on the same line as the key and the day details below.
+          Today is a little narrower than other buttons, so "November 2026" still fits beside all three on a 375px phone;
+          on a narrower one the year wraps under the month, inside the 44px row. */}
+      <div className="flex items-center justify-between gap-2">
+        <h2 key={clampedKey} className={`section-title min-w-0 pl-1 ${animateClass}`}>{MONTH_NAMES[viewMonth]} {viewYear}</h2>
         <div className="flex shrink-0 gap-2">
           {clampedKey !== todayKey && (
-            <button type="button" onClick={() => goTo(todayKey, clampedKey > todayKey ? 'prev' : 'next')} className="chip">Today</button>
+            <button type="button" onClick={() => goTo(todayKey, clampedKey > todayKey ? 'prev' : 'next')} className="btn-secondary animate-appear px-2.5">Today</button>
           )}
-          <button type="button" onClick={() => goTo(clampedKey - 1, 'prev')} disabled={clampedKey <= startKey} className="chip inline-flex items-center justify-center !px-0" aria-label="Previous month"><ChevronLeftIcon /></button>
-          <button type="button" onClick={() => goTo(clampedKey + 1, 'next')} disabled={clampedKey >= endKey} className="chip inline-flex items-center justify-center !px-0" aria-label="Next month"><ChevronRightIcon /></button>
+          <button type="button" onClick={() => goTo(clampedKey - 1, 'prev')} disabled={clampedKey <= startKey} className="btn-secondary size-11 px-0" aria-label="Previous month"><ChevronLeftIcon size={16} /></button>
+          <button type="button" onClick={() => goTo(clampedKey + 1, 'next')} disabled={clampedKey >= endKey} className="btn-secondary size-11 px-0" aria-label="Next month"><ChevronRightIcon size={16} /></button>
         </div>
       </div>
-      <CalendarLegend />
-      <div key={clampedKey} className={animateClass}>
+      {/* Keyed, so a month change remounts the weeks and replays their slide (MonthGrid reads the direction). */}
+      <div key={clampedKey} data-month-dir={direction ?? undefined}>
         <MonthGrid
           data={data}
           showHeading={false}
@@ -90,7 +94,8 @@ export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates
           onAnswer={onAnswer}
         />
       </div>
-      <p className="mt-2 mb-0 text-center font-term text-[12px] text-muted">Tap a day to see its classes.</p>
+      <p className="mt-2.5 text-center text-caption text-muted">Tap a day to see its classes.</p>
+      <CalendarLegend />
     </div>
   );
 }

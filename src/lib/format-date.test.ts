@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatDay, formatWeekdayDay } from './format-date';
 
 describe('formatDay', () => {
-  it('shows month and day', () => expect(formatDay('2026-10-09')).toBe('Oct 09'));
+  it('shows the day, then the month', () => expect(formatDay('2026-10-09')).toBe('9 Oct'));
 });
 
 describe('formatWeekdayDay', () => {

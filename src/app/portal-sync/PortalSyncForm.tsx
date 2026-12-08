@@ -5,6 +5,7 @@ import { actionFailureMessage } from '@/lib/action-errors';
 import { syncFromPortal, type PortalSyncState } from './actions';
 import { LoginCard } from './LoginCard';
 import { MaintenanceNotice } from './MaintenanceNotice';
+import { ResumingNotice } from './ResumingNotice';
 import { SignedInBar } from './SignedInBar';
 import { SyncedResult } from './SyncedResult';
 
@@ -35,14 +36,7 @@ export function PortalSyncForm({ initialState, canRemember }: { initialState: Po
     startTransition(() => formAction(formData));
   }, [state, formAction]);
 
-  if (state.status === 'resuming') {
-    return (
-      <section role="status" className="card animate-rise p-5 font-term text-[14px] text-muted phone:p-6">
-        CampX signed you out, so dontbunk is signing you back in
-        <i aria-hidden="true" className="ml-2 inline-flex gap-1 align-middle"><i className="dot-pulse" /><i className="dot-pulse" style={{ animationDelay: '.15s' }} /><i className="dot-pulse" style={{ animationDelay: '.3s' }} /></i>
-      </section>
-    );
-  }
+  if (state.status === 'resuming') return <ResumingNotice />;
 
   if (state.status === 'maintenance' || late === 'maintenance') return <MaintenanceNotice />;
 
@@ -54,7 +48,7 @@ export function PortalSyncForm({ initialState, canRemember }: { initialState: Po
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-3.5">
       <SignedInBar semester={state.data.currentSemNo} rollNumber={state.rollNumber} formAction={formAction} pending={pending} />
       <SyncedResult
         key={`${state.data.primaryAttendance.numberOfClasses}-${state.data.primaryAttendance.present}-${state.data.timetable.length}`}

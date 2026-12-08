@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import { ChevronDownIcon, HelpIcon } from './icons';
 import { MadeBy } from './MadeBy';
 
 const SECTIONS: { title: string; body: string[] }[] = [
@@ -78,12 +79,14 @@ export function HowItWorks() {
 
   return (
     <>
+      {/* Sits in the header: the label lines up with the page column, the padding only widens the tap target.
+          Its focus ring is drawn inside the target so the 52px bar doesn't clip it (see SiteHeader). */}
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--ui-radius-sm)] border border-header-ink/40 bg-transparent px-3 font-term text-[13px] font-bold text-header-ink transition-[border-color,background-color,transform] duration-150 hover:border-header-ink hover:bg-header-ink/10 active:scale-[.97]"
+        className="-mr-2.5 inline-flex min-h-11 cursor-pointer items-center gap-[7px] px-2.5 text-[14px] leading-none font-semibold text-header-ink decoration-[1.5px] underline-offset-[4px] hover:underline active:underline focus-visible:outline-offset-[-3px]!"
       >
-        <span aria-hidden="true" className="grid size-5 place-items-center rounded-full border border-current text-[12px] leading-none">?</span>
+        <HelpIcon size={19} />
         <span className="hidden min-[400px]:inline">How it works</span>
         <span className="min-[400px]:hidden">Help</span>
       </button>
@@ -93,28 +96,38 @@ export function HowItWorks() {
         aria-labelledby="how-it-works-title"
         // Tapping the dimmed area outside the panel closes it, like Esc or the close button.
         onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}
-        className="m-auto max-h-[88vh] w-[min(640px,calc(100vw-24px))] overflow-y-auto rounded-[var(--ui-radius)] border-[length:var(--ui-border)] border-edge bg-paper p-0 text-black shadow-hard backdrop:bg-black/60"
+        // The dialog lives inside the ink header, whose focus ring is lime: on the paper panel it goes back to ink.
+        className="sheet frame m-auto max-h-[min(86dvh,760px)] w-[calc(100%-32px)] max-w-[560px] overflow-y-auto overscroll-contain p-0 text-ink [--color-header-accent:var(--color-ink)]"
       >
-        <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-edge bg-paper px-5 py-4">
-          <h2 id="how-it-works-title" className="heading m-0 text-[22px] leading-none">How it works</h2>
-          <button type="button" onClick={() => dialog.current?.close()} className="chip" aria-label="Close how it works">Close</button>
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-rule bg-panel px-5 py-3">
+          <h2 id="how-it-works-title" className="section-title text-[19px]">How it works</h2>
+          <button type="button" onClick={() => dialog.current?.close()} className="btn-secondary" aria-label="Close how it works">Close</button>
         </div>
-        <div className="grid gap-4 px-5 py-5">
+        {/* Running prose, so proportional figures: Inter's tabular set also widens the hyphen ("sign - in"). */}
+        <div className="px-5 pt-4 pb-6 text-body leading-[1.55] normal-nums">
           {/* The first section is the short answer; the rest open one at a time. */}
-          <div className="grid gap-2 text-[16px] leading-[1.6]">
-            {SECTIONS[0].body.map((paragraph) => <p key={paragraph} className="m-0">{paragraph}</p>)}
+          <div className="grid gap-3">
+            {SECTIONS[0].body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
           </div>
-          <div className="grid border-t border-edge">
+          <div className="mt-4 border-t border-rule">
             {SECTIONS.slice(1).map((section) => (
-              <details key={section.title} className="border-b border-edge">
-                <summary className="heading flex min-h-11 cursor-pointer items-center py-2 text-[16px]">{section.title}</summary>
-                <div className="grid gap-2 pb-3 text-[15px] leading-[1.6] text-muted">
-                  {section.body.map((paragraph) => <p key={paragraph} className="m-0">{paragraph}</p>)}
+              <details key={section.title} className="group/row border-b border-rule">
+                <summary className="group/title flex min-h-[52px] items-center justify-between gap-3 py-3 text-[15px] leading-[1.3] font-bold">
+                  {section.title}
+                  <ChevronDownIcon
+                    size={16}
+                    className="text-muted [transition:rotate_.32s_var(--ease-out),color_.16s_var(--ease-out)] group-open/row:rotate-180 group-hover/title:text-ink"
+                  />
+                </summary>
+                <div className="-mt-1 grid gap-3 pb-4 text-muted">
+                  {section.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                 </div>
               </details>
             ))}
           </div>
-          <MadeBy />
+          <div className="mt-3">
+            <MadeBy />
+          </div>
         </div>
       </dialog>
     </>

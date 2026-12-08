@@ -66,6 +66,19 @@ function write(key: string, value: string | null): void {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+/**
+ * For the first paint, before React has read anything: an inline script that marks its parent element
+ * with `data-kept-answers` when every one of `keys` already has a saved answer, so the page can draw the
+ * answered view's stand-ins instead of questions that are about to fold away (SyncedResult, tokens.css).
+ */
+export function keptAnswersScript(keys: string[]): string {
+  // `<` escaped, so no subject name can close the script early.
+  const list = JSON.stringify(keys).replace(/</g, '\\u003c');
+  return `(function(){try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(ANSWERS_KEY)})||'{}'),k=${list};`
+    + `for(var i=0;i<k.length;i++)if(s[k[i]]!=='attended'&&s[k[i]]!=='bunked')return;`
+    + `document.currentScript.parentElement.setAttribute('data-kept-answers','')}catch(e){}})()`;
+}
+
 export const readRawAnswers = () => read(ANSWERS_KEY);
 export const readRawTarget = () => read(TARGET_KEY);
 

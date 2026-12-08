@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { InfoIcon } from './icons';
 
 /** Nudges an opened popover left (or right) so it never runs past the screen edge. */
 function keepOnScreen(element: HTMLElement | null) {
@@ -43,22 +44,19 @@ export function InfoTip({ label, anchor = 'self', children }: { label: string; /
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((value) => !value)}
-        // Looks 16px but the tap area extends 10px past it on every side, so it stays easy to hit.
-        className={`relative inline-grid size-4 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 transition-colors before:absolute before:-inset-3.5 before:content-[''] hover:text-link ${open ? 'text-link' : 'text-muted'}`}
+        // Looks 18px; hit-area grows the tap target to 44px without moving anything.
+        className={`hit-area inline-grid size-[18px] cursor-pointer place-items-center transition-colors duration-150 ease-out hover:text-ink ${open ? 'text-ink' : 'text-muted'}`}
       >
-        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.6" />
-          <path d="M8 7.2v3.6" />
-          <circle cx="8" cy="5.1" r=".35" fill="currentColor" />
-        </svg>
+        <InfoIcon size={15} />
       </button>
       {open && (
         <span
           id={id}
           role="note"
           ref={anchor === 'self' ? keepOnScreen : undefined}
-          className={`animate-tip absolute z-30 mt-2 block rounded-[var(--ui-radius-sm)] border border-edge bg-paper p-3 font-term text-[13px] leading-[1.5] font-normal normal-case tracking-normal text-black shadow-[var(--shadow-hard-md)] ${
-            anchor === 'self' ? 'left-0 top-full w-[min(320px,calc(100vw-32px))]' : 'inset-x-0 top-full'
+          // Resets what it would inherit from a label (weight, colour, alignment), so it always reads as plain text.
+          className={`pop animate-tip absolute top-full z-30 mt-2 block max-w-[280px] px-3 py-2.5 text-left text-small leading-[1.45] font-normal tracking-normal whitespace-normal normal-case text-ink ${
+            anchor === 'self' ? 'left-0 w-[min(280px,calc(100vw-32px))]' : 'inset-x-0'
           }`}
         >
           {children}

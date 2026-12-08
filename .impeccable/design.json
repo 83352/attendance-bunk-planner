@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00.000Z",
+  "title": "Design System: dontbunk",
+  "extensions": {
+    "colorMeta": {
+      "ground": { "role": "neutral", "displayName": "Cream Ground", "canonical": "#f5f2e9", "tonalRamp": ["#1a1914", "#3a382e", "#5f5c4f", "#8a8672", "#b3af9a", "#d3cfbd", "#e8e4d4", "#f5f2e9"] },
+      "panel": { "role": "neutral", "displayName": "Paper Panel", "canonical": "#fffdf7", "tonalRamp": ["#1b1a17", "#3d3b34", "#66635a", "#918e83", "#bcb9ac", "#dcd9cd", "#efece1", "#fffdf7"] },
+      "ink": { "role": "neutral", "displayName": "Printer's Ink", "canonical": "#111111", "tonalRamp": ["#111111", "#2a2a2a", "#444444", "#5e5e5e", "#7a7a7a", "#9a9a9a", "#bdbdbd", "#e0e0e0"] },
+      "orange": { "role": "primary", "displayName": "Signal Orange", "canonical": "#ff4b00", "tonalRamp": ["#4d1700", "#7a2500", "#a83300", "#d64000", "#ff4b00", "#ff7a40", "#ffa77a", "#ffd3bd"] },
+      "lime": { "role": "primary", "displayName": "Budget Lime", "canonical": "#b7f14a", "tonalRamp": ["#14261c", "#2c4f14", "#49770f", "#6da517", "#8fcc2c", "#b7f14a", "#d2f88a", "#e9fcc4"] },
+      "tier-yellow": { "role": "secondary", "displayName": "Careful Yellow", "canonical": "#f4d035", "tonalRamp": ["#3d3200", "#6b5800", "#9a7f00", "#c9a600", "#f4d035", "#f7de6b", "#faeb9f", "#fdf6d2"] },
+      "tier-orange": { "role": "secondary", "displayName": "Tight Orange", "canonical": "#ff8c1a", "tonalRamp": ["#472300", "#7a3d00", "#b35800", "#e67300", "#ff8c1a", "#ffab57", "#ffc78f", "#ffe3c7"] },
+      "tier-red": { "role": "secondary", "displayName": "Danger Red", "canonical": "#d81a2a", "tonalRamp": ["#3d060b", "#6b0b14", "#9a1020", "#c01526", "#d81a2a", "#e8505c", "#f28a92", "#f9c4c8"] },
+      "present": { "role": "tertiary", "displayName": "Present Green", "canonical": "#077a40", "tonalRamp": ["#032b17", "#054d29", "#077a40", "#2a9c60", "#55b983", "#85d3a6", "#b5e7ca", "#dff5e8"] },
+      "amber": { "role": "tertiary", "displayName": "Bunked Amber", "canonical": "#b56d00", "tonalRamp": ["#2e1c00", "#6b4300", "#b56d00", "#d68c1a", "#e8a84d", "#f2c27f", "#f8dbb0", "#fcefd9"] },
+      "absent": { "role": "tertiary", "displayName": "Absent Red", "canonical": "#c8102e", "tonalRamp": ["#33040c", "#650818", "#960c23", "#c8102e", "#de4560", "#ea7b8f", "#f4b2be", "#fadce2"] },
+      "holiday": { "role": "tertiary", "displayName": "Holiday Slate", "canonical": "#dce3ee", "tonalRamp": ["#1d2636", "#34445f", "#566a8a", "#7f93b0", "#a6b6cc", "#c3cfe0", "#dce3ee", "#eef2f8"] },
+      "exam": { "role": "tertiary", "displayName": "Exam Teal", "canonical": "#d6efe9", "tonalRamp": ["#0b3a32", "#17675a", "#2b9482", "#58b5a5", "#86cbbf", "#b0e0d7", "#d6efe9", "#ecf8f5"] },
+      "saturday": { "role": "tertiary", "displayName": "Saturday Ochre", "canonical": "#f3e4ad", "tonalRamp": ["#2e2400", "#574300", "#8a6b00", "#bd9a1f", "#d8bc58", "#e8d484", "#f3e4ad", "#faf3d6"] }
+    },
+    "typographyMeta": {
+      "hero": { "displayName": "Hero number", "purpose": "The result figure; fitted per card width." },
+      "h1": { "displayName": "Sign-in title", "purpose": "Can I bunk? on the sign-in screen." },
+      "stat": { "displayName": "Stat value", "purpose": "The four numbers under the result." },
+      "section-title": { "displayName": "Section title", "purpose": "Titles of every block." },
+      "body": { "displayName": "Body", "purpose": "Reading text." },
+      "mono": { "displayName": "Machine fact", "purpose": "Roll number example and update stamp only." }
+    },
+    "shadows": [
+      { "name": "hard-frame", "value": "5px 5px 0 var(--color-shadow)", "purpose": "Frame: the answer, leading questions, dialogs, error and 404 cards." },
+      { "name": "hard-btn", "value": "4px 4px 0 var(--color-shadow)", "purpose": "The one orange primary action, and a focused input." },
+      { "name": "hard-pop", "value": "3px 3px 0 var(--color-shadow)", "purpose": "Popovers: info tip, install card." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(.16, 1, .3, 1)", "purpose": "Almost everything: arrivals, hovers, glides." },
+      { "name": "ease-spring", "value": "linear(0, 0.0401, 0.138, 0.2665, 0.4052, 0.5403, 0.663, 0.7683, 0.8544, 0.9215, 0.9713, 1.0059, 1.0281, 1.0404, 1.0455, 1.0454, 1.042, 1.0366, 1.0303, 1.0239, 1.018, 1.0128, 1.0084, 1.0049, 1.0023, 1.0004, 0.9991, 0.9984, 0.998, 0.9979, 1)", "purpose": "Lifts, dialogs, checks, the install sheet (about 4.5% overshoot)." },
+      { "name": "ease-in", "value": "cubic-bezier(.5, 0, .75, 0)", "purpose": "Quick exits." },
+      { "name": "animate-lift", "value": "lift .56s", "purpose": "The answer arriving: flat, then onto its hard shadow." },
+      { "name": "animate-enter", "value": "enter .42s var(--ease-out) both", "purpose": "Content arriving after the page is up (10px rise)." },
+      { "name": "fold", "value": "420ms ease-out, new block delayed 240ms", "purpose": "FLIP glide of blocks below when the last question is answered." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "650px (min-width: wide screens, despite the name)" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "result-card-four-across", "value": "560px container width" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one orange action per screen; presses into its hard shadow.",
+      "html": "<button class=\"ds-btn-primary\">Sign in</button>",
+      "css": ".ds-btn-primary { display:flex; align-items:center; justify-content:center; width:100%; min-height:54px; padding:0 20px; border:3px solid #111; background:#ff4b00; color:#111; box-shadow:4px 4px 0 #111; font-family:Inter,system-ui,sans-serif; font-size:17px; font-weight:800; line-height:1; cursor:pointer; transition: translate .2s cubic-bezier(.16,1,.3,1), box-shadow .2s cubic-bezier(.16,1,.3,1); } .ds-btn-primary:hover { translate:-1px -1px; box-shadow:5px 5px 0 #111; } .ds-btn-primary:active { translate:3px 3px; box-shadow:1px 1px 0 #111; transition-duration:.06s; } .ds-btn-primary:focus-visible { outline:3px solid #111; outline-offset:3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paper with a 2px ink border; a pressed choice fills with ink.",
+      "html": "<button class=\"ds-btn-secondary\">Attended</button> <button class=\"ds-btn-secondary\" aria-pressed=\"true\">Bunked</button>",
+      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 14px; border:2px solid #111; background:#fffdf7; color:#111; font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:700; line-height:1; cursor:pointer; transition: background-color .16s cubic-bezier(.16,1,.3,1), color .16s; } .ds-btn-secondary:hover { background:#f0ece1; } .ds-btn-secondary[aria-pressed=\"true\"] { background:#111; color:#fffdf7; } .ds-btn-secondary:active { translate:0 1px; } .ds-btn-secondary:focus-visible { outline:3px solid #111; outline-offset:3px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Square 48px field that lifts onto a hard shadow on focus.",
+      "html": "<label class=\"ds-label\" for=\"ds-roll\">Roll number</label><input id=\"ds-roll\" class=\"ds-input\" value=\"24261A05A1\">",
+      "css": ".ds-label { display:block; margin-bottom:6px; font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:700; } .ds-input { display:block; width:100%; height:48px; padding:0 12px; border:2px solid #111; border-radius:0; background:#fff; color:#111; font-family:Inter,system-ui,sans-serif; font-size:16px; font-weight:500; caret-color:#ff4b00; transition: box-shadow .2s cubic-bezier(.16,1,.3,1); } .ds-input:focus-visible { outline:none; box-shadow:4px 4px 0 #111; }"
+    },
+    {
+      "name": "Checkbox",
+      "kind": "chip",
+      "refersTo": "checkbox-checked",
+      "description": "Square 22px box, lime when ticked with an ink check.",
+      "html": "<label class=\"ds-check\"><span class=\"ds-check-box\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"#14261c\" stroke-width=\"2.4\" stroke-linecap=\"square\"><path d=\"M3 8.5 6.5 12 13 4.5\"/></svg></span><span>Keep me signed in</span></label>",
+      "css": ".ds-check { display:flex; align-items:center; gap:12px; font-family:Inter,system-ui,sans-serif; font-size:14.5px; font-weight:700; } .ds-check-box { display:grid; place-content:center; width:22px; height:22px; border:2px solid #111; background:#b7f14a; }"
+    },
+    {
+      "name": "Header Bar",
+      "kind": "nav",
+      "refersTo": "site-header",
+      "description": "52px ink bar with the Anton wordmark, lime accent on bunk.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-wordmark\">dont<span>bunk</span></span><button class=\"ds-header-link\">How it works</button></header>",
+      "css": ".ds-header { display:flex; align-items:center; justify-content:space-between; height:52px; padding:0 16px; background:#111; color:#f5f2e9; } .ds-wordmark { font-family:Anton,'Arial Narrow',sans-serif; font-size:25px; letter-spacing:.01em; } .ds-wordmark span { color:#b7f14a; } .ds-header-link { background:none; border:0; color:#f5f2e9; font-family:Inter,system-ui,sans-serif; font-size:13.5px; font-weight:700; text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .ds-header-link:focus-visible { outline:3px solid #b7f14a; outline-offset:3px; }"
+    },
+    {
+      "name": "Result Card",
+      "kind": "card",
+      "refersTo": "frame",
+      "description": "The answer: tier band, Anton number beside its sentence, stats; a heavy frame on a hard shadow.",
+      "html": "<section class=\"ds-frame\"><div class=\"ds-band\"><h2>Your bunk budget</h2><span>Safe</span></div><div class=\"ds-body\"><div class=\"ds-num\">7</div><p class=\"ds-sentence\">periods you can bunk and still finish at 75.12%</p></div><p class=\"ds-now\">You're at <strong>82.40%</strong> now &middot; 75% needed</p><p class=\"ds-stamp\">Updated 4:05 pm from CampX</p></section>",
+      "css": ".ds-frame { background:#fffdf7; border:3px solid #111; box-shadow:5px 5px 0 #111; font-family:Inter,system-ui,sans-serif; color:#111; } .ds-band { display:flex; align-items:center; justify-content:space-between; height:40px; padding:0 14px 0 16px; background:#b7f14a; color:#14261c; border-bottom:2px solid #111; } .ds-band h2 { margin:0; font-size:14px; font-weight:700; } .ds-band span { font-size:15px; font-weight:800; } .ds-body { display:flex; align-items:baseline; gap:14px; padding:14px 16px 0; } .ds-num { font-family:Anton,'Arial Narrow',sans-serif; font-size:96px; line-height:.9; letter-spacing:-.01em; } .ds-sentence { margin:0; flex:1 1 150px; font-size:17.5px; font-weight:700; line-height:1.28; } .ds-now { margin:14px 16px 0; font-size:14px; } .ds-stamp { margin:5px 16px 18px; font-family:'JetBrains Mono',ui-monospace,monospace; font-size:12px; font-weight:500; color:#55555a; }"
+    },
+    {
+      "name": "Slip",
+      "kind": "card",
+      "refersTo": "slip",
+      "description": "Every supporting block: 1px ink border on paper, no shadow.",
+      "html": "<details class=\"ds-slip\" open><summary>Subjects</summary><p>3 below 75%</p></details>",
+      "css": ".ds-slip { background:#fffdf7; border:1px solid #111; font-family:Inter,system-ui,sans-serif; color:#111; } .ds-slip summary { min-height:56px; display:flex; align-items:center; padding:8px 14px 8px 16px; font-size:17px; font-weight:800; letter-spacing:-.01em; cursor:pointer; list-style:none; } .ds-slip summary:hover { background:#f0ece1; } .ds-slip p { margin:0; padding:14px 16px 16px; border-top:1px solid #d8d4ca; font-size:14px; color:#55555a; }"
+    },
+    {
+      "name": "Calendar Day Tiles",
+      "kind": "custom",
+      "refersTo": "calendar-day",
+      "description": "Day tiles by type: classes, holiday, exam, working Saturday, today, and one awaiting an answer.",
+      "html": "<div class=\"ds-days\"><div class=\"ds-day\">12</div><div class=\"ds-day ds-holiday\">13</div><div class=\"ds-day ds-exam\">14</div><div class=\"ds-day ds-sat\">15</div><div class=\"ds-day ds-today\">16</div><div class=\"ds-day ds-ask\">17<b>?</b></div></div>",
+      "css": ".ds-days { display:grid; grid-template-columns:repeat(6,46px); gap:4px; font-family:Inter,system-ui,sans-serif; } .ds-day { display:flex; flex-direction:column; align-items:center; justify-content:center; height:46px; background:#f0ece1; color:#111; font-size:14px; font-weight:700; } .ds-holiday { background:#dce3ee; color:#34445f; } .ds-exam { background:#d6efe9; color:#17675a; } .ds-sat { background:#f3e4ad; color:#574300; } .ds-today { background:#111; color:#fffdf7; } .ds-ask { border:1.5px dashed #b56d00; background-clip:padding-box; } .ds-ask b { font-size:12px; font-weight:800; color:#6b4300; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Printed Slip",
+    "overview": "dontbunk is cream paper and black ink. The page is a warm cream ground under an ink header bar; supporting blocks are thin-ruled paper slips; one block, the answer, is a heavy-bordered frame that lifts onto a hard offset shadow. Corners are square everywhere. Anton sets the numbers and the page title, Inter does all reading and pressing, and a mono face appears only for machine facts.\n\nDensity is phone-first: one column, 16px gutters, blocks stacked with small gaps. The answer leads. When periods are unmarked, the questions frame leads instead and the result waits locked behind them. The voice is friendly student slang but the numbers are exact and never decorated.\n\nA dark palette exists under prefers-color-scheme: dark (unless data-scheme=light), with the same job for every colour.",
+    "keyCharacteristics": [
+      "Two registers only: heavy frame (the answer) and 1px slip (everything else).",
+      "Anton for numbers and titles, Inter for reading and pressing, mono for machine facts.",
+      "Lime marks the student's budget and the safe tier; orange marks the one primary action.",
+      "Data colours keep one job each, and every one is also coded by shape or letter.",
+      "Motion is for what arrives after the page is up, never for first paint."
+    ],
+    "rules": [
+      { "name": "The One Orange Rule", "body": "Orange means the primary action and only that. The Tight tier band is a different, lighter orange and never a button.", "section": "colors" },
+      { "name": "The Red Is Absence Rule", "body": "Red appears only for absent marks, the Danger tier, and errors. A holiday is slate, never red.", "section": "colors" },
+      { "name": "The Shape Backs Colour Rule", "body": "Every data colour is also coded: check for attended, half-mark for bunked, cross for absent, a letter or ? on day tiles, a dashed border for a day awaiting an answer, ink fill for today.", "section": "colors" },
+      { "name": "The Token Colours Only Rule", "body": "Only the token palette exists; never a raw colour in a component.", "section": "colors" },
+      { "name": "The Machine Facts Only Rule", "body": "Mono is reserved for what a machine produced. It is never used for emphasis.", "section": "typography" },
+      { "name": "The Wide Dash Rule", "body": "Anton's en dash reads as a hyphen, so ranges in Anton use the rng span (scaled 1.7x horizontally).", "section": "typography" },
+      { "name": "The Two Things Rule", "body": "The heavy 3px border and 5px hard shadow are the frame, used on the result card and its skeleton, the questions card when it leads or is reopened, dialog panels, and the error and 404 cards. The primary action has its own 3px/4px shadow. Everything supporting stays a slip.", "section": "elevation" },
+      { "name": "The Slip Rule", "body": "A supporting block is a 1px ink border on paper with no shadow. Never add a hard shadow to a slip.", "section": "elevation" },
+      { "name": "The Lift Rule", "body": "A frame arrives flat and lifts onto its shadow; the primary button's press is the same mark played backwards.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep the heavy frame (3px border, 5px hard unblurred shadow) to the answer, the leading questions, dialogs and the error and 404 cards; make every supporting block a 1px slip.",
+      "Do use square corners (0px) on everything; only status and loading dots are round.",
+      "Do use Anton only for numbers, the sign-in title and the wordmark; Inter for everything else; mono only for machine facts.",
+      "Do use lime for the student's budget (safe tier, ticked box, wordmark accent) and orange for the single primary action.",
+      "Do pair every data colour with a shape or letter, and keep red for absence, Danger and errors.",
+      "Do take colours from the token palette and switch with prefers-color-scheme; verify new pairs at 4.5:1 for text and 3:1 for marks in both palettes.",
+      "Do animate only content that arrives after the page is up, with transforms and opacity, and provide the reduced-motion fade.",
+      "Do keep 44px minimum tap targets and a 3px ink focus ring (lime on the ink header)."
+    ],
+    "donts": [
+      "Don't add blurred or ambient shadows, gradients, or rounded corners; depth is a hard offset shadow or nothing.",
+      "Don't put a hard shadow on a slip, or a second orange button on a screen.",
+      "Don't use a raw hex or a default Tailwind colour in a component.",
+      "Don't use mono, Anton, or a system face for ordinary reading or labels.",
+      "Don't colour a holiday red or signal state by colour alone.",
+      "Don't play entrance motion on first-paint content, or let numbers jump while they count (size Anton numbers from their final text).",
+      "Don't go below 11px type."
+    ]
+  }
+}

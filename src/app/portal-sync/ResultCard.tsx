@@ -1,19 +1,47 @@
 'use client';
 
+import { useState } from 'react';
 import type { AttendanceResult } from '@/domain/attendance/types';
 import { formatWeekdayDay } from '@/lib/format-date';
+import { useArrivedLater } from '@/lib/use-arrived-later';
 import { useCountUp } from '@/lib/use-count-up';
 import { InfoTip } from '../InfoTip';
+import { Phrases } from '../Phrases';
 import type { Tier } from './result-tier';
 
+/** The band at the top of the card: each tier's colour with the ink made for it. */
 const TIER_STYLES: Record<Tier, string> = {
-  lime: 'bg-lime text-lime-ink',
-  yellow: 'bg-hero-yellow text-hero-yellow-ink',
-  orange: 'bg-hero-orange text-hero-orange-ink',
-  red: 'bg-hero-danger text-hero-danger-ink',
+  lime: 'bg-tier-lime text-tier-lime-ink',
+  yellow: 'bg-tier-yellow text-tier-yellow-ink',
+  orange: 'bg-tier-orange text-tier-orange-ink',
+  red: 'bg-tier-red text-tier-red-ink',
 };
 const TIER_LABELS: Record<Tier, string> = { lime: 'Safe', yellow: 'Careful', orange: 'Tight', red: 'Danger' };
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/**
+ * Anton's advance widths in em for what a big number is made of. Anton has no tabular figures,
+ * so the 1 is narrower than the other digits; '–' is the widened range dash (`.rng`, margins included).
+ */
+const ANTON_EM: Partial<Record<string, number>> = { '1': 0.331, '.': 0.229, '%': 1.057, '–': 0.552 };
+const ANTON_DIGIT_EM = 0.494;
+
+/**
+ * A font size that keeps an Anton number on one line inside its `@container` card: `maxPx`, or
+ * smaller when `text` wouldn't fit the card's width less `insetPx` (the padding on both sides).
+ * Worked out from the text itself, so the server and the browser agree; 4% spare covers other renderers.
+ */
+export function fitDisplaySize(text: string, maxPx: number, insetPx: number): string {
+  let ems = 0;
+  for (const char of text) ems += ANTON_EM[char] ?? ANTON_DIGIT_EM;
+  return `min(${maxPx}px, calc((100cqi - ${insetPx}px) / ${(ems * 1.04).toFixed(3)}))`;
+}
+
+/**
+ * Stat values when one of them is a date. The widest date ("Mon 20 May") is about 4.95em of Anton,
+ * so all four values shrink together, just enough to keep it on one line in half the card on a small phone.
+ */
+const STAT_VALUE_WITH_DATE = 'text-[length:min(30px,calc((100cqi_-_46px)/10.3))] leading-none';
 
 /** Explains the days-you-can-miss range in terms of this student's own remaining timetable. */
 function daysRangeTip(result: AttendanceResult): string {
@@ -36,8 +64,25 @@ function istClock(ms: number): string {
   return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
 }
 
+/** How long after the card starts coming in its numbers start counting: once it's mostly visible. */
+const COUNT_AFTER_LIFT_MS = 140;
+
 /** The headline answer plus the numbers behind it. Everything is measured against 75%, the college minimum. */
-export function ResultCard({ result, tier, fetchedAt }: { result: AttendanceResult; tier: Tier; /** When CampX was read, for the "Updated" stamp. */ fetchedAt: number }) {
+export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restored = false }: {
+  result: AttendanceResult;
+  tier: Tier;
+  /** When CampX was read, for the "Updated" stamp. */
+  fetchedAt: number;
+  /** When the whole page arrives with it (a sign-in), how long the card waits so it lifts in after the page around it. */
+  arrivalDelayMs?: number;
+  /** Read on load from answers saved on an earlier visit, not unlocked by an answer just given. */
+  restored?: boolean;
+}) {
+  // Shown as is on a page that loads with it; lifts in, numbers counting, when it arrives later.
+  // Read from saved answers on load, it takes its skeleton's place with a quick fade, numbers already set.
+  const [restoredAtMount] = useState(restored);
+  const arrived = useArrivedLater() && !restoredAtMount;
+  const count: CountTiming = { delayMs: arrived ? arrivalDelayMs + COUNT_AFTER_LIFT_MS : 0, countIn: !restoredAtMount };
   const target = result.targetPercentage;
   const recovery = result.recoveryToTarget;
   // Below 75% there are two cases: a run of periods gets you back, or nothing does this semester.
@@ -45,10 +90,12 @@ export function ResultCard({ result, tier, fetchedAt }: { result: AttendanceResu
   const needsRecovery = unreachable || (recovery.periodsRequired ?? 0) > 0;
   const mode = unreachable ? 'unreachable' : needsRecovery ? 'recovery' : 'budget';
   const headline = mode === 'unreachable' ? recovery.bestAchievablePercentage : mode === 'recovery' ? (recovery.periodsRequired ?? 0) : result.maximumBunks;
-  const shownHeadline = useCountUp(headline);
+  const shownHeadline = useCountUp(headline, count);
   const { min, max } = result.fullDaysRange;
   const backBy = recovery.completesOn ? formatWeekdayDay(recovery.completesOn) : null;
   const days = recovery.minimumCollegeDays ?? 0;
+  // A date doesn't fit a quarter of the card at full size, so with one the stats stay two by two.
+  const dateValue = mode === 'recovery' && backBy !== null;
 
   const title = mode === 'unreachable' ? 'Best you can finish' : mode === 'recovery' ? `Get back to ${target}%` : 'Your bunk budget';
   const shown = mode === 'unreachable' ? `${shownHeadline.toFixed(2)}%` : String(Math.round(shownHeadline));
@@ -64,70 +111,98 @@ export function ResultCard({ result, tier, fetchedAt }: { result: AttendanceResu
     : mode === 'recovery'
       ? `Attend ${headline} periods in a row to get back to ${target}%${backBy ? `, back by ${backBy}` : ''}. You're at ${result.currentPercentage.toFixed(2)}% now.`
       : `You can bunk ${headline} periods and still finish at ${result.finalPercentageAtMaximumBunks.toFixed(2)}%. You're at ${result.currentPercentage.toFixed(2)}% now.`;
+  const valueClass = dateValue ? STAT_VALUE_WITH_DATE : undefined;
+  // The band glows when an answer changes the result under it, never when the card first shows:
+  // on page load nothing has changed, and on arrival the lift already carries the moment.
+  const bandKey = `${tier}-${headline}`;
+  const [restingBand, setRestingBand] = useState<string | null>(bandKey);
+  if (restingBand !== null && restingBand !== bandKey) setRestingBand(null);
 
   return (
-    // relative z-10: lets the info tip inside open over the calendar card below instead of being clipped by it.
-    <section aria-labelledby="result-heading" className="card animate-pop relative z-10">
+    // relative z-10: lets the info tip inside open over the block below instead of under it.
+    // mb-1: the hard shadow takes 5px of the gap, so the next block sits a little further off.
+    // @container: the stats go four across once the card itself is wide enough, wherever it sits.
+    // animate-lift: arriving after the page is up, it comes in flat and lifts onto its shadow.
+    <section
+      aria-labelledby="result-heading"
+      className={`frame @container relative z-10 mb-1 ${arrived ? 'animate-lift' : restoredAtMount ? 'animate-appear' : ''}`}
+      style={arrived && arrivalDelayMs ? { animationDelay: `${arrivalDelayMs}ms` } : undefined}
+    >
       <p className="sr-only" aria-live="polite">{spoken}</p>
       {/* Re-mounted when the answer changes, so the flash marks the new number. */}
-      <div key={`${tier}-${headline}`} className={`animate-flash p-5 phone:p-6 ${TIER_STYLES[tier]}`}>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 id="result-heading" className="m-0 font-term text-[14px] font-bold">{title}</h2>
-          <span className="rounded-full border border-current px-2.5 py-0.5 font-term text-[12px] font-bold">{TIER_LABELS[tier]}</span>
-        </div>
-        <div aria-hidden="true" className="heading text-[72px] leading-[.85] tabular-nums phone:text-[88px]">{shown}</div>
-        <p aria-hidden="true" className="m-0 mt-3 text-[16px] leading-[1.45] font-bold">{explanation}</p>
-        <p className="m-0 mt-2 text-[14px] leading-[1.45]">
-          You&rsquo;re at <strong className="tabular-nums">{result.currentPercentage.toFixed(2)}%</strong> now · {target}% needed
-        </p>
-        <p className="m-0 mt-1 font-term text-[12px] opacity-80">Updated {istClock(fetchedAt)} from CampX</p>
+      <div key={bandKey} className={`${restingBand === null ? 'animate-flash' : ''} flex h-10 items-center justify-between gap-3 border-b-2 border-edge pr-3.5 pl-4 ${TIER_STYLES[tier]}`}>
+        <h2 id="result-heading" tabIndex={-1} className="text-[14px] leading-none font-bold">{title}</h2>
+        <span className="shrink-0 text-[15px] leading-none font-extrabold tracking-[-.005em]">{TIER_LABELS[tier]}</span>
       </div>
-      <div className="grid grid-cols-2 gap-px border-t border-edge bg-edge phone:grid-cols-4">
-        <Stat label="Held so far" value={<Count value={result.heldPeriods} />} note={`${result.attendedPeriods} attended`} />
+      <div className="px-4 pt-3.5 pb-[18px]">
+        {/* The number and its sentence read as one statement; a wide number ("71.23%") puts the sentence underneath. */}
+        <div className="flex flex-wrap items-baseline-last gap-x-3.5 gap-y-1">
+          {/* Sized from the final number, so a wide one still fits a small phone and nothing jumps while it counts. */}
+          <div
+            aria-hidden="true"
+            className="-ml-[3px] flex-none font-display text-hero tracking-[-.01em] whitespace-nowrap"
+            style={{ fontSize: fitDisplaySize(finalHeadline, 96, 32) }}
+          >
+            {shown}
+          </div>
+          {/* Kept to two or three short lines on a wide card, so it still reads as one statement with the number. */}
+          <p aria-hidden="true" className="max-w-[21em] flex-[1_1_150px] text-[17.5px] leading-[1.28] font-bold tracking-[-.01em] text-balance">{explanation}</p>
+        </div>
+        <p className="mt-3.5 text-[14px] leading-[1.4]">
+          <Phrases parts={[<>You&rsquo;re at <strong className="font-bold">{result.currentPercentage.toFixed(2)}%</strong> now</>, `${target}% needed`]} />
+        </p>
+        <p className="mt-[5px] font-mono text-[12px] leading-[1.4] font-medium text-muted">Updated {istClock(fetchedAt)} from CampX</p>
+      </div>
+      <dl className={`grid grid-cols-2 gap-x-3.5 gap-y-4 border-t border-edge px-4 pt-3.5 pb-4 ${dateValue ? '' : '@[560px]:grid-cols-4'}`}>
+        <Stat label="Held so far" value={<Count value={result.heldPeriods} count={count} />} note={`${result.attendedPeriods} attended`} valueClass={valueClass} />
         <Stat
           label="Periods left"
-          value={<Count value={result.regularRemainingPeriods} />}
+          value={<Count value={result.regularRemainingPeriods} count={count} />}
           note={result.examPeriodsRemaining > 0 ? `+${result.examPeriodsRemaining} exam periods` : `${result.teachingWeeks} teaching weeks`}
+          valueClass={valueClass}
         />
         {mode === 'budget' && (
           <>
             <Stat
               label="Full days off"
-              value={min === max ? <Count value={min} /> : <><Count value={min} />–<Count value={max} /></>}
+              value={min === max ? <Count value={min} count={count} /> : <><Count value={min} count={count} /><span className="rng">–</span><Count value={max} count={count} /></>}
               note="left to take"
               tip={<InfoTip label="How full days off is worked out">{daysRangeTip(result)}</InfoTip>}
             />
-            <Stat label="Bunks per week" value={<Count value={result.periodsPerWeek} decimals={1} />} note="on average" />
+            <Stat label="Bunks per week" value={<Count value={result.periodsPerWeek} decimals={1} count={count} />} note="on average" />
           </>
         )}
         {mode === 'recovery' && (
           <>
-            <Stat label={`Back at ${target}% by`} value={backBy ?? '—'} note={`${days} college ${days === 1 ? 'day' : 'days'} in a row`} />
-            <Stat label="Attend all, finish at" value={<><Count value={recovery.bestAchievablePercentage} decimals={2} />%</>} note="if you miss nothing" />
+            <Stat label={`Back at ${target}% by`} value={backBy ?? '—'} note={`${days} college ${days === 1 ? 'day' : 'days'} in a row`} valueClass={valueClass} />
+            <Stat label="Attend all, finish at" value={<><Count value={recovery.bestAchievablePercentage} decimals={2} count={count} />%</>} note="if you miss nothing" valueClass={valueClass} />
           </>
         )}
         {mode === 'unreachable' && (
           <>
-            <Stat label="Best finish" value={<><Count value={recovery.bestAchievablePercentage} decimals={2} />%</>} note="attending every period" />
-            <Stat label={`Short of ${target}%`} value={<Count value={Math.max(0, target - recovery.bestAchievablePercentage)} decimals={2} />} note="percentage points" />
+            <Stat label="Best finish" value={<><Count value={recovery.bestAchievablePercentage} decimals={2} count={count} />%</>} note="attending every period" />
+            <Stat label={`Short of ${target}%`} value={<Count value={Math.max(0, target - recovery.bestAchievablePercentage)} decimals={2} count={count} />} note="percentage points" />
           </>
         )}
-      </div>
+      </dl>
     </section>
   );
 }
 
-function Count({ value, decimals = 0 }: { value: number; decimals?: number }) {
-  return <>{useCountUp(value).toFixed(decimals)}</>;
+/** When the card's numbers start counting, and whether they count at all. */
+type CountTiming = { delayMs: number; countIn: boolean };
+
+function Count({ value, decimals = 0, count }: { value: number; decimals?: number; count: CountTiming }) {
+  return <>{useCountUp(value, count).toFixed(decimals)}</>;
 }
 
-function Stat({ label, value, note, tip }: { label: string; value: React.ReactNode; note: string; tip?: React.ReactNode }) {
+function Stat({ label, value, note, tip, valueClass = 'text-stat' }: { label: string; value: React.ReactNode; note: string; tip?: React.ReactNode; /** The value's size: 30px unless a date has to fit. */ valueClass?: string }) {
   return (
-    // Column flex with the number pushed down: when a label wraps on a narrow phone, the numbers in a row still line up.
-    <div className="flex flex-col bg-paper px-2.5 py-3 min-[360px]:px-3">
-      <span className="eyebrow-text flex items-center gap-1 text-[12px] text-muted">{label}{tip}</span>
-      <strong className="heading mt-auto block pt-1 text-[24px] tabular-nums">{value}</strong>
-      <small className="block font-term text-[12px] text-muted min-[360px]:text-[13px]">{note}</small>
+    // Three rows of the list's own grid (label, value, note), so a row's numbers line up even when a label or a note wraps.
+    <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0">
+      <dt className="flex items-center gap-[5px] self-end text-[12.5px] leading-[18px] font-semibold text-muted">{label}{tip}</dt>
+      <dd className={`pt-1 font-display tracking-[.005em] whitespace-nowrap ${valueClass}`}>{value}</dd>
+      <dd className="mt-[3px] text-caption text-muted">{note}</dd>
     </div>
   );
 }

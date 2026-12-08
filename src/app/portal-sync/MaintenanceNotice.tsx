@@ -21,6 +21,7 @@ const COPY = {
  */
 export function MaintenanceNotice({ reason = 'portal-changed' }: { reason?: keyof typeof COPY }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     const element = dialog.current;
@@ -28,6 +29,9 @@ export function MaintenanceNotice({ reason = 'portal-changed' }: { reason?: keyo
     // Browsers that support it ignore Escape and other close requests outright.
     element.setAttribute('closedby', 'none');
     if (!element.open) element.showModal();
+    // Start on the title, not on "Open CampX": the notice is there to be read first,
+    // and a focus ring on a button nobody touched would be the first thing seen.
+    title.current?.focus();
   }, []);
 
   return (
@@ -37,16 +41,24 @@ export function MaintenanceNotice({ reason = 'portal-changed' }: { reason?: keyo
       aria-describedby="maintenance-body"
       onCancel={(event) => event.preventDefault()}
       // Escape can't always be stopped (browsers allow it before the visitor has interacted), so a close just reopens it.
-      onClose={(event) => event.currentTarget.showModal()}
-      className="m-auto w-[min(440px,calc(100vw-32px))] rounded-[var(--ui-radius)] border-[length:var(--ui-border)] border-edge bg-paper p-0 text-black shadow-hard backdrop:bg-black/80"
+      onClose={(event) => {
+        event.currentTarget.showModal();
+        title.current?.focus();
+      }}
+      // Always centred, never a sheet: nothing here can be swiped or closed away.
+      className="frame m-auto max-h-[min(86dvh,760px)] w-[calc(100%-32px)] max-w-[560px] overflow-y-auto overscroll-contain p-0 text-ink"
     >
-      <div role="alert" className="grid gap-3 p-5 text-[15px] leading-[1.55] phone:p-6">
-        <h1 id="maintenance-title" className="heading m-0 text-[24px] leading-[1.05]">{COPY[reason].title}</h1>
-        <p id="maintenance-body" className="m-0">{COPY[reason].body}</p>
-        <p className="m-0 text-muted">Your attendance is still on CampX. Check back later.</p>
-        <div className="grid gap-3 phone:grid-cols-2">
-          <a href={CAMPX_PORTAL_URL} target="_blank" rel="noopener noreferrer" className="btn-calculate btn-calculate-hover no-underline">Open CampX<span className="sr-only"> (opens in a new tab)</span></a>
-          <button type="button" onClick={() => window.location.reload()} className="chip inline-flex min-h-11 items-center justify-center">Try again</button>
+      <div role="alert">
+        <div className="sticky top-0 z-10 border-b border-rule bg-panel px-5 py-3">
+          <h1 ref={title} id="maintenance-title" tabIndex={-1} className="section-title text-[20px] leading-[1.2]">{COPY[reason].title}</h1>
+        </div>
+        <div className="grid gap-3 px-5 pt-4 pb-6 text-body leading-[1.55]">
+          <p id="maintenance-body">{COPY[reason].body}</p>
+          <p className="text-muted">Your attendance is still on CampX. Check back later.</p>
+          <div className="mt-2 grid gap-3 phone:grid-cols-2">
+            <a href={CAMPX_PORTAL_URL} target="_blank" rel="noopener noreferrer" className="btn-primary">Open CampX<span className="sr-only"> (opens in a new tab)</span></a>
+            <button type="button" onClick={() => window.location.reload()} className="btn-secondary">Try again</button>
+          </div>
         </div>
       </div>
     </dialog>

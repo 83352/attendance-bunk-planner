@@ -30,11 +30,12 @@ function storage(): Storage | undefined {
  * home screen. Phones only, never when it's already running as an installed
  * app, and never again once the student closes it.
  */
-export function InstallPrompt() {
-  const [platform, setPlatform] = useState<InstallPlatform | null>(null);
+export function InstallPrompt({ preview }: { /** Dev states page only: show the card for this platform straight away. */ preview?: InstallPlatform } = {}) {
+  const [platform, setPlatform] = useState<InstallPlatform | null>(preview ?? null);
   const installEvent = useRef<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
+    if (preview) return;
     if (runningAsApp()) {
       // Android's installed app shares storage with Chrome, so the browser tab won't ask again.
       rememberInstallPrompt(storage(), 'installed');
@@ -68,12 +69,12 @@ export function InstallPrompt() {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
     };
-  }, []);
+  }, [preview]);
 
   if (!platform) return null;
 
   const close = () => {
-    rememberInstallPrompt(storage(), 'dismissed');
+    if (!preview) rememberInstallPrompt(storage(), 'dismissed');
     setPlatform(null);
   };
 
@@ -90,19 +91,19 @@ export function InstallPrompt() {
   return (
     <aside
       aria-labelledby="install-prompt-title"
-      className="card animate-rise fixed inset-x-3 z-40 mx-auto max-w-[440px] p-4 text-black"
+      className="pop animate-sheet fixed inset-x-3 z-40 mx-auto max-w-[440px] p-4"
       style={{ bottom: 'calc(12px + env(safe-area-inset-bottom))' }}
     >
       <div className="flex items-start gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- a 40px copy of the app icon; next/image adds nothing here */}
-        <img src="/icon-512.png" alt="" width={40} height={40} className="size-10 shrink-0 border-2 border-edge" />
+        <img src="/icon-512.png" alt="" width={40} height={40} className="size-10 shrink-0 border border-edge" />
         <div className="min-w-0">
-          <h2 id="install-prompt-title" className="heading m-0 text-[18px] leading-tight">Add dontbunk to your home screen</h2>
+          <h2 id="install-prompt-title" className="text-[16px] leading-[1.25] font-extrabold tracking-[-.01em]">Add dontbunk to your home screen</h2>
           {platform === 'android' ? (
-            <p className="m-0 mt-1 text-[14px] leading-[1.45] text-muted">Opens like an app, straight to your number.</p>
+            <p className="mt-1 text-small leading-[1.45] text-muted">Opens like an app, straight to your number.</p>
           ) : (
-            <p className="m-0 mt-1 text-[14px] leading-[1.45] text-muted">
-              Tap <ShareIcon /> <strong className="text-black">Share</strong> in Safari (under <strong className="text-black">⋯</strong> on newer iPhones), then <strong className="text-black">Add to Home Screen</strong>.
+            <p className="mt-1 text-small leading-[1.45] text-muted">
+              Tap <ShareIcon /> <strong className="text-ink">Share</strong> in Safari (under <strong className="text-ink"><MoreIcon /><span className="sr-only">⋯</span></strong> on newer iPhones), then <strong className="text-ink">Add to Home Screen</strong>.
             </p>
           )}
         </div>
@@ -110,23 +111,32 @@ export function InstallPrompt() {
       <div className="mt-3 flex justify-end gap-2">
         {platform === 'android' ? (
           <>
-            <button type="button" onClick={close} className="chip">Not now</button>
-            <button type="button" onClick={install} className="chip border-[length:var(--ui-border)] bg-orange text-on-accent">Install</button>
+            <button type="button" onClick={close} className="btn-secondary">Not now</button>
+            <button type="button" onClick={install} className="btn-primary min-h-11 w-auto px-5 text-[15px]">Install</button>
           </>
         ) : (
-          <button type="button" onClick={close} className="chip">Close</button>
+          <button type="button" onClick={close} className="btn-secondary">Close</button>
         )}
       </div>
     </aside>
   );
 }
 
-/** Safari's Share symbol: a box with an arrow coming out of the top. */
+/** Safari's Share symbol, a box with an arrow coming out of the top, in the site's 2px square-cap line (drawn 1:1). */
 function ShareIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 16 20" className="inline-block h-[1.1em] w-auto align-[-0.2em]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8 13V1.5M4.5 5 8 1.5 11.5 5" />
-      <path d="M5.5 8H2.5v10.5h11V8h-3" />
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 12 15" width="12" height="15" className="inline-block align-[-2px] text-ink" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter">
+      <path d="M6 10V3M3.5 4.5 6 2l2.5 2.5" />
+      <path d="M3 8H1v6h10V8H9" />
+    </svg>
+  );
+}
+
+/** Safari's More button on newer iPhones: three dots, square like the dots in the help and info icons. */
+function MoreIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 14 6" width="14" height="6" className="inline-block align-baseline" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square">
+      <path d="M2 3h.01M7 3h.01M12 3h.01" />
     </svg>
   );
 }
