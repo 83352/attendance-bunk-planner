@@ -115,7 +115,7 @@ CI runs the same steps on every push to `main` and on pull requests.
 
 Vercel, in the Mumbai region (`bom1`, see `vercel.json`). Set `SESSION_SECRET` (and `REMEMBER_SECRET` for Keep me signed in) for Production and Preview.
 
-`vercel.json` also redirects every other address a deployment answers on (its own URL, the branch and team URLs) to the same path on `dontbunk.vercel.app`, so students only ever use the production site. It applies to deployments built from this code; previews of other branches follow their own `vercel.json`.
+Production builds also redirect every other address a production deployment answers on (its own URL, the branch and team URLs) to the same path on `dontbunk.vercel.app`, so students only ever use the production site (`redirects()` in `next.config.ts`, on when Vercel sets `VERCEL_ENV=production`). Preview deployments keep their own address, so a preview link shows that preview.
 
 ## Branches
 
