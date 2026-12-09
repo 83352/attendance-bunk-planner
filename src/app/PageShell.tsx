@@ -1,3 +1,4 @@
+import { InstallController, InstallLink } from './InstallPrompt';
 import { MadeBy } from './MadeBy';
 import { SiteHeader } from './SiteHeader';
 
@@ -12,9 +13,11 @@ export function PageShell({ children }: { children: React.ReactNode }) {
       <main className="page-column flex-1 pt-[18px] lg:pt-8">
         {children}
       </main>
-      <footer className="page-column flex justify-center pt-[22px] pb-[calc(26px_+_env(safe-area-inset-bottom))] text-center">
+      <footer className="page-column flex flex-col items-center gap-1 pt-[22px] pb-[calc(26px_+_env(safe-area-inset-bottom))] text-center">
         <MadeBy />
+        <InstallLink />
       </footer>
+      <InstallController />
     </div>
   );
 }

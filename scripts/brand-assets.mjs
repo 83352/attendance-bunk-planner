@@ -1,9 +1,12 @@
 /**
  * Draws dontbunk's icons and link-preview card from one definition of the mark, so they stay in step
  * with the site:
- *   src/app/icon.svg, src/app/favicon.ico   browser tabs
+ *   src/app/icon.svg, src/app/favicon.ico   browser tabs, from sunset to sunrise (Next links them itself)
+ *   public/icon-day.svg, public/favicon-day.ico   browser tabs, by day: the same mark on a lime tile.
+ *                                           Not in src/app, where Next would link them as well; the tab-icon
+ *                                           script (src/app/TabIcon.tsx) swaps the links to these at sunrise
  *   src/app/apple-icon.png                  iPhone home screen (iOS rounds the corners itself)
- *   public/icon-512.png                     the manifest's icon, and the install card's
+ *   public/icon-512.png                     the manifest's icon, and the install overlay's
  *   public/icon-512-maskable.png            Android home screen (cropped to a circle or squircle)
  *   public/og-card.png                      link previews on WhatsApp, Telegram, X
  *
@@ -36,21 +39,24 @@ const MUTED = '#55555a';
  * slash are cream and the second square lime, like the header's "dont" and "bunk"; lime only reads on ink.
  * `size` is the tile and `inset` the margin around the mark, both whole pixels, with the mark
  * (size - 2 * inset) a multiple of 10, so the squares' edges land on whole pixels and stay sharp.
- * Without the tile, it's the mark alone, for the card's ink header.
+ * Without the tile, it's the mark alone, for the card's ink header. `day` is the tab icon for daylight:
+ * a lime tile, the first square and slash in LIME_INK, the second square cream with a LIME_INK edge.
  */
-function iconSvg(size, inset, { tile = true } = {}) {
+function iconSvg(size, inset, { tile = true, day = false } = {}) {
   const mark = size - 2 * inset;
   // Mark units: the mark is drawn in a 100-unit box.
   const at = (units) => +(inset + (units / 100) * mark).toFixed(3);
   const side = (30 / 100) * mark;
   // The slash's ends are cut level with the squares' outer edges, as in a typeset percent sign.
   const slash = [[0, 100], [22, 100], [100, 0], [78, 0]].map(([x, y]) => `${at(x)},${at(y)}`).join(' ');
+  const [tileFill, first, second] = day ? [LIME, LIME_INK, CREAM] : [INK, CREAM, LIME];
+  const edge = day ? ` stroke="${LIME_INK}" stroke-width="${Math.max(1, size / 60)}"` : '';
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`,
-    tile ? `<rect width="${size}" height="${size}" fill="${INK}"/>` : '',
-    `<rect x="${at(0)}" y="${at(0)}" width="${side}" height="${side}" fill="${CREAM}"/>`,
-    `<polygon points="${slash}" fill="${CREAM}"/>`,
-    `<rect x="${at(70)}" y="${at(70)}" width="${side}" height="${side}" fill="${LIME}"/>`,
+    tile ? `<rect width="${size}" height="${size}" fill="${tileFill}"/>` : '',
+    `<rect x="${at(0)}" y="${at(0)}" width="${side}" height="${side}" fill="${first}"/>`,
+    `<polygon points="${slash}" fill="${first}"/>`,
+    `<rect x="${at(70)}" y="${at(70)}" width="${side}" height="${side}" fill="${second}"${edge}/>`,
     '</svg>',
   ].join('');
 }
@@ -150,9 +156,13 @@ async function main() {
 
   // Favicon: 32 units, the mark 20 of them, so at 16 and 32 px its squares sit on whole pixels.
   const favicon = iconSvg(32, 6);
+  const dayFavicon = iconSvg(32, 6, { day: true });
+  const tabIco = (svg) => Promise.all([16, 32, 48].map(async (size) => ({ size, data: await pngFromSvg(svg, size) }))).then(ico);
   const files = {
     'src/app/icon.svg': Buffer.from(favicon),
-    'src/app/favicon.ico': ico(await Promise.all([16, 32, 48].map(async (size) => ({ size, data: await pngFromSvg(favicon, size) })))),
+    'src/app/favicon.ico': await tabIco(favicon),
+    'public/icon-day.svg': Buffer.from(dayFavicon),
+    'public/favicon-day.ico': await tabIco(dayFavicon),
     // iOS rounds the corners and would fill any transparency with black, so this one is a full square.
     'src/app/apple-icon.png': await pngFromSvg(iconSvg(180, 40), 180),
     'public/icon-512.png': await pngFromSvg(iconSvg(512, 116), 512),

@@ -34,10 +34,12 @@ type MonthCalendarProps = {
   answerableKeys?: ReadonlySet<string>;
   onAnswer?: (session: PortalTimetableSession, answer: Answer) => void;
   /** The planner's calendar: classes that can be planned and the planned ones (answerKeys), planned periods by date, and the handler. Only days with a class to plan open. */
+  /** The calendar is out of sight (the Planner is over it): an open day closes, since a modal would still draw. */
+  hidden?: boolean;
   plan?: { plannableKeys: ReadonlySet<string>; plannedKeys: ReadonlySet<string>; plannedByDate: ReadonlyMap<string, number>; onPlan: (keys: string[], planned: boolean) => void };
 };
 
-export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates, answerableKeys, onAnswer, plan }: MonthCalendarProps) {
+export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates, answerableKeys, onAnswer, plan, hidden = false }: MonthCalendarProps) {
   const bounds = semesterBounds(timetable, overrides);
   const [viewKey, setViewKey] = useState<number | null>(null);
   // Null until the student changes month: the first paint is already in place, so it doesn't slide in.
@@ -72,7 +74,7 @@ export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates
 
   return (
     <div>
-      {/* The title sits 4px in from the tiles' edge, on the same line as the key and the day details below.
+      {/* The title sits 4px in from the tiles' edge, on the same line as the key; a tapped day opens in a pop-up.
           Today is a little narrower than other buttons, so "November 2026" still fits beside all three on a 375px phone;
           on a narrower one the year wraps under the month, inside the 44px row. */}
       <div className="flex items-center justify-between gap-2">
@@ -92,8 +94,9 @@ export function MonthCalendar({ timetable, overrides, todayIso, needsAnswerDates
           showHeading={false}
           sessionsByDate={sessionsByDate}
           todayIso={todayIso}
-          expandedDay={expandedDay}
-          onDayClick={(iso) => setExpandedDay((prev) => (prev === iso ? null : iso))}
+          expandedDay={hidden ? null : expandedDay}
+          onDayClick={setExpandedDay}
+          onDayClose={() => setExpandedDay(null)}
           answerableKeys={answerableKeys}
           onAnswer={onAnswer}
           openableDates={plannableDates}

@@ -83,8 +83,10 @@ export const SCENARIOS = {
   'subjects-stale': 'Subjects: page from before a deploy',
   'subjects-unavailable': 'Subjects: sign-in not kept',
   maintenance: 'Maintenance notice',
-  'install-android': 'Install card (Android)',
-  'install-ios': 'Install card (iPhone)',
+  'install-android': 'Install overlay (Android, Install button)',
+  'install-android-steps': 'Install overlay (Android, menu steps)',
+  'install-ios': 'Install overlay (iPhone)',
+  'install-footer': 'Footer "Add to home screen" link (add &install=android or ios)',
   error: 'Error page',
   'not-found': '404 page',
   loading: 'Loading skeleton',
@@ -119,7 +121,7 @@ export type ScenarioData = {
   /** A saved plan, as plans.ts serializes it, to put in localStorage the same way. */
   plans?: string | null;
   subjects?: { phase: SubjectsPhase; available: boolean; subjects: PortalSubjectAttendance[] };
-  install?: InstallPlatform;
+  install?: InstallPlatform | 'android-steps';
 };
 
 /** Builds the student for a scenario. Reads the clock here, outside render. */
@@ -127,6 +129,8 @@ export function buildScenario(scenario: Scenario): ScenarioData {
   if (scenario === 'signin') return { state: { status: 'idle' } };
   if (scenario === 'signin-error') return { state: { status: 'error', message: 'Wrong roll number or password.' } };
   if (scenario === 'signin-notice') return { state: { status: 'idle', notice: 'You’re logged out. Your saved answers were cleared from this device.' } };
+  // The footer link needs a phone's user agent; startInstallWatch takes `install=android|ios` from the address in development.
+  if (scenario === 'install-footer') return { state: { status: 'idle' } };
   if (scenario === 'maintenance') return { state: { status: 'maintenance' } };
 
   const now = Date.now();
@@ -255,6 +259,7 @@ export function buildScenario(scenario: Scenario): ScenarioData {
     };
   }
   if (scenario === 'install-android') data.install = 'android';
+  if (scenario === 'install-android-steps') data.install = 'android-steps';
   if (scenario === 'install-ios') data.install = 'ios';
   // Planned bunks: a whole day and two classes of another; the next four weeks, far over any budget; the next
   // week and a half, within budget but dipping under 75% before the rest of term pulls it back;

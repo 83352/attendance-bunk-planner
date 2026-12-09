@@ -1,7 +1,8 @@
 'use client';
 
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import type { MonthCalendarData } from '@/domain/schedule/calendar';
+import { DaySheet } from './DaySheet';
 import { formatDay, formatWeekdayDay } from '@/lib/format-date';
 import { CheckIcon, CrossIcon, HalfIcon } from './icons';
 import type { PortalTimetableSession } from '@/lib/portal/campx-client';
@@ -20,14 +21,16 @@ const WEEKDAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
  * A day ahead with planned bunks shows how many periods: −2.
  */
 function AttendanceMark({ kind }: { kind: 'attended' | 'bunked' | 'absent' }) {
-  if (kind === 'attended') return <CheckIcon size={14} className="text-present" />;
-  if (kind === 'bunked') return <HalfIcon size={14} className="text-amber" />;
-  return <CrossIcon size={14} className="text-absent" />;
+  if (kind === 'attended') return <CheckIcon size={14} className="text-present-ink" />;
+  if (kind === 'bunked') return <HalfIcon size={14} className="text-amber-ink" />;
+  return <CrossIcon size={14} className="text-absent-ink" />;
 }
 
 function DayTypeMark({ letter }: { letter: 'H' | 'E' | 'W' }) {
   return <span aria-hidden="true" className="text-micro font-extrabold">{letter}</span>;
 }
+/** What happened that day tints its tile (the legend's swatches use the same). */
+const ATTENDANCE_TINT = { attended: 'bg-day-present', bunked: 'bg-day-amber', absent: 'bg-day-absent' } as const;
 const ATTENDANCE_LABEL = { attended: 'Attended every period', bunked: 'Bunked at least one period', absent: 'Absent (every period bunked)' } as const;
 
 type MonthGridProps = {
@@ -39,6 +42,8 @@ type MonthGridProps = {
   todayIso: string;
   expandedDay?: string | null;
   onDayClick?: (iso: string) => void;
+  /** Closes the open day (the pop-up was closed from inside). */
+  onDayClose?: () => void;
   /** Periods the student can answer from the tapped day (keys from answerKey), and the handler. */
   answerableKeys?: ReadonlySet<string>;
   onAnswer?: (session: PortalTimetableSession, answer: Answer) => void;
@@ -52,14 +57,19 @@ type MonthGridProps = {
 
 /**
  * One month's day grid: period count, and colored markers for holidays,
- * exams, and working Saturdays. Tapping a day shows its real classes.
+ * exams, and working Saturdays. Tapping a day opens its real classes in a pop-up.
  */
-export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, expandedDay, onDayClick, answerableKeys, onAnswer, plannableKeys, plannedKeys, onPlan, openableDates }: MonthGridProps) {
+export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, expandedDay, onDayClick, onDayClose, answerableKeys, onAnswer, plannableKeys, plannedKeys, onPlan, openableDates }: MonthGridProps) {
   const { year, month, leadingCells, dayCells, trailingCells } = data;
 
   const cells = [...leadingCells, ...dayCells, ...trailingCells];
   const rows: (typeof cells)[] = [];
   for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+  // The pop-up keeps showing the last open day while it slides away, so its content doesn't vanish mid-close.
+  const openCell = expandedDay ? cells.find((cell) => cell.iso === expandedDay) : undefined;
+  const [shownIso, setShownIso] = useState<string | null>(null);
+  if (openCell && openCell.iso !== shownIso) setShownIso(openCell.iso);
+  const shownCell = cells.find((cell) => cell.iso === shownIso);
 
   return (
     <div>
@@ -69,37 +79,36 @@ export function MonthGrid({ data, showHeading = true, sessionsByDate, todayIso, 
       </div>
       {/* The weeks slide when the month changes (MonthCalendar sets the direction); the weekday row above stays put. */}
       <div className="grid gap-1 in-data-[month-dir=next]:animate-month-next in-data-[month-dir=prev]:animate-month-prev">
-      {rows.map((row, rowIndex) => {
-        const expandedCell = row.find((cell) => cell.iso === expandedDay);
-        return (
-          <div key={rowIndex}>
-            <div className="grid grid-cols-7 gap-1">
-              {row.map((cell) => (
-                <DayCell
-                  key={cell.iso}
-                  cell={cell}
-                  isExpanded={cell.iso === expandedDay}
-                  isTappable={!!onDayClick && (openableDates ? openableDates.has(cell.iso) : dayHasDetails(cell, sessionsByDate?.get(cell.iso)?.length ?? 0))}
-                  onDayClick={onDayClick}
-                />
-              ))}
-            </div>
-            {expandedCell && (
-              <DayExpansion
-                cell={expandedCell}
-                sessions={sessionsByDate?.get(expandedCell.iso) ?? []}
-                todayIso={todayIso}
-                answerableKeys={answerableKeys}
-                onAnswer={onAnswer}
-                plannableKeys={plannableKeys}
-                plannedKeys={plannedKeys}
-                onPlan={onPlan}
-              />
-            )}
-          </div>
-        );
-      })}
+      {rows.map((row, rowIndex) => (
+        <div key={rowIndex} className="grid grid-cols-7 gap-1">
+          {row.map((cell) => (
+            <DayCell
+              key={cell.iso}
+              cell={cell}
+              isExpanded={cell.iso === expandedDay}
+              isTappable={!!onDayClick && (openableDates ? openableDates.has(cell.iso) : dayHasDetails(cell, sessionsByDate?.get(cell.iso)?.length ?? 0))}
+              onDayClick={onDayClick}
+            />
+          ))}
+        </div>
+      ))}
       </div>
+      {onDayClose && (
+        <DaySheet open={!!openCell} title={shownCell ? dayTitle(shownCell) : ''} onClose={onDayClose}>
+          {shownCell && (
+            <DayExpansion
+              cell={shownCell}
+              sessions={sessionsByDate?.get(shownCell.iso) ?? []}
+              todayIso={todayIso}
+              answerableKeys={answerableKeys}
+              onAnswer={onAnswer}
+              plannableKeys={plannableKeys}
+              plannedKeys={plannedKeys}
+              onPlan={onPlan}
+            />
+          )}
+        </DaySheet>
+      )}
     </div>
   );
 }
@@ -125,6 +134,8 @@ function DayCell({ cell, isExpanded, isTappable, onDayClick }: DayCellProps) {
   else if (detailKind === 'holiday') tone = 'bg-holiday text-holiday-ink';
   else if (detailKind === 'exam') tone = 'bg-exam text-exam-ink';
   else if (detailKind === 'special') tone = 'bg-saturday text-saturday-ink';
+  // A day waiting for an answer keeps its dashed look; future days have no attendance, so stay plain.
+  else if (attendance && !needsAnswer) tone = `${ATTENDANCE_TINT[attendance]} text-ink`;
 
   // Content is centred under a 4px top pad: the number lands 8px from the top whether or
   // not a dashed border is drawn, so numbers line up across the week. Wider screens get
@@ -180,7 +191,7 @@ function DayCell({ cell, isExpanded, isTappable, onDayClick }: DayCellProps) {
     return <div className={className} onClick={handleClick} aria-label={srDetail}>{content}</div>;
   }
   return (
-    <button type="button" className={className} onClick={handleClick} aria-expanded={isExpanded} aria-label={srDetail}>
+    <button type="button" className={className} onClick={handleClick} aria-haspopup="dialog" aria-label={srDetail}>
       {content}
     </button>
   );
@@ -211,27 +222,31 @@ type DayExpansionProps = Pick<MonthGridProps, 'todayIso' | 'answerableKeys' | 'o
   sessions: PortalTimetableSession[];
 };
 
+/** The pop-up's title: the day and its period count, "Mon 30 Nov · 7 periods". */
+function dayTitle(cell: MonthCalendarData['dayCells'][number]): string {
+  return `${formatWeekdayDay(cell.iso)}${cell.count > 0 ? ` · ${cell.count} period${cell.count !== 1 ? 's' : ''}` : ''}`;
+}
+
 /**
- * The tapped day's real timetable rows, straight from the portal: a band between hairlines under that week, not a card.
+ * The tapped day's real timetable rows, straight from the portal, for the pop-up's body (its title is the pop-up's header).
  * On a day ahead each class gets a Bunk toggle, and the last line counts what's planned, with a whole-day toggle.
  */
 function DayExpansion({ cell, sessions, todayIso, answerableKeys, onAnswer, plannableKeys, plannedKeys, onPlan }: DayExpansionProps) {
-  const dayLabel = formatWeekdayDay(cell.iso);
   const plannable = onPlan ? sessions.filter((session) => plannableKeys?.has(answerKey(session))) : [];
   const plannedHere = plannable.filter((session) => plannedKeys?.has(answerKey(session)));
   const periodsOf = (list: PortalTimetableSession[]) => list.reduce((sum, session) => sum + session.periods.length, 0);
   const wholeDay = plannable.length > 0 && plannedHere.length === plannable.length;
+  const flags = cell.isHoliday || cell.isExam || cell.isSpecialSaturday;
   return (
-    <div className="mt-2.5 mb-1.5 animate-enter border-y border-rule">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-1 pt-3 pb-2.5">
-        <p className="text-[14px] leading-[18px] font-bold">
-          {dayLabel}
-          {cell.count > 0 && <span className="font-medium text-muted"> · {cell.count} period{cell.count !== 1 ? 's' : ''}</span>}
-        </p>
-        {cell.isHoliday && <p className="text-[13px] leading-[18px] font-bold text-holiday-ink">{cell.holidayName ?? 'Holiday'}</p>}
-        {cell.isExam && <p className="text-[13px] leading-[18px] font-bold text-exam-ink">{cell.examName ?? 'Exam'}</p>}
-        {cell.isSpecialSaturday && <p className="text-[13px] leading-[18px] font-bold text-saturday-ink">Working Saturday</p>}
-      </div>
+    // The header above already ends in a hairline, so the first row doesn't draw its own.
+    <div className="[&>:first-child]:border-t-0">
+      {flags && (
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-1 pt-3 pb-2.5">
+          {cell.isHoliday && <p className="text-[13px] leading-[18px] font-bold text-holiday-ink">{cell.holidayName ?? 'Holiday'}</p>}
+          {cell.isExam && <p className="text-[13px] leading-[18px] font-bold text-exam-ink">{cell.examName ?? 'Exam'}</p>}
+          {cell.isSpecialSaturday && <p className="text-[13px] leading-[18px] font-bold text-saturday-ink">Working Saturday</p>}
+        </div>
+      )}
       {sessions.map((session, index) => {
         const key = answerKey(session);
         const time = session.fromTime.slice(0, 5);
@@ -307,9 +322,9 @@ export function CalendarLegend({ planned = false }: { /** Planning: the key also
   const tile = `${sample} text-micro font-extrabold`;
   return (
     <div className="mt-3 grid grid-flow-col grid-cols-2 grid-rows-4 gap-x-3 gap-y-[7px] border-t border-rule px-1 pt-3 text-meta leading-[1.2] font-medium text-muted">
-      <span className={item}><span className={sample}><AttendanceMark kind="attended" /></span>Attended</span>
-      <span className={item}><span className={sample}><AttendanceMark kind="bunked" /></span>Bunked a period</span>
-      <span className={item}><span className={sample}><AttendanceMark kind="absent" /></span>Absent all day</span>
+      <span className={item}><span className={`${sample} ${ATTENDANCE_TINT.attended}`}><AttendanceMark kind="attended" /></span>Attended</span>
+      <span className={item}><span className={`${sample} ${ATTENDANCE_TINT.bunked}`}><AttendanceMark kind="bunked" /></span>Bunked a period</span>
+      <span className={item}><span className={`${sample} ${ATTENDANCE_TINT.absent}`}><AttendanceMark kind="absent" /></span>Absent all day</span>
       <span className={item}><span aria-hidden="true" className={`${tile} bg-holiday text-holiday-ink`}>H</span>Holiday</span>
       <span className={item}><span aria-hidden="true" className={`${tile} bg-exam text-exam-ink`}>E</span>Exam</span>
       <span className={item}><span aria-hidden="true" className={`${tile} bg-saturday text-saturday-ink`}>W</span>Working Saturday</span>

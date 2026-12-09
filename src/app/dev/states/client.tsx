@@ -84,8 +84,10 @@ export function DevTools({ press, still, light }: { press?: string; still?: 'all
       for (const name of names) {
         await new Promise((resolve) => setTimeout(resolve, 80));
         if (cancelled) return;
-        const target = [...document.querySelectorAll<HTMLElement>('button, summary, a, [role="button"], input')]
-          .find((element) => (element.getAttribute('aria-label') ?? element.textContent ?? '').replace(/\s+/g, ' ').includes(name));
+        const labelOf = (element: HTMLElement) => (element.getAttribute('aria-label') ?? element.textContent ?? '').replace(/\s+/g, ' ').trim();
+        const candidates = [...document.querySelectorAll<HTMLElement>('button, summary, a, [role="button"], input')];
+        // An exact label wins, so "Close" finds the pop-up's Close and not "Close how it works".
+        const target = candidates.find((element) => labelOf(element) === name) ?? candidates.find((element) => labelOf(element).includes(name));
         target?.click();
       }
     })();

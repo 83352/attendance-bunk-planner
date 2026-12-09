@@ -15,6 +15,12 @@
       "present": { "role": "tertiary", "displayName": "Present Green", "canonical": "#077a40", "tonalRamp": ["#032b17", "#054d29", "#077a40", "#2a9c60", "#55b983", "#85d3a6", "#b5e7ca", "#dff5e8"] },
       "amber": { "role": "tertiary", "displayName": "Bunked Amber", "canonical": "#b56d00", "tonalRamp": ["#2e1c00", "#6b4300", "#b56d00", "#d68c1a", "#e8a84d", "#f2c27f", "#f8dbb0", "#fcefd9"] },
       "absent": { "role": "tertiary", "displayName": "Absent Red", "canonical": "#c8102e", "tonalRamp": ["#33040c", "#650818", "#960c23", "#c8102e", "#de4560", "#ea7b8f", "#f4b2be", "#fadce2"] },
+      "present-ink": { "role": "tertiary", "displayName": "Present Ink", "canonical": "#05602f", "tonalRamp": ["#032b17", "#05602f", "#077a40", "#2a9c60", "#55b983", "#85d3a6", "#b5e7ca", "#dff5e8"] },
+      "absent-ink": { "role": "tertiary", "displayName": "Absent Ink", "canonical": "#a30c25", "tonalRamp": ["#33040c", "#650818", "#a30c25", "#c8102e", "#de4560", "#ea7b8f", "#f4b2be", "#fadce2"] },
+      "day-present": { "role": "tertiary", "displayName": "Attended Day Tint", "canonical": "#dbe8d8", "tonalRamp": ["#28382b", "#4a6a4e", "#7fa088", "#a9c4aa", "#c4d8c1", "#dbe8d8", "#eaf2e8", "#f6faf5"] },
+      "day-amber": { "role": "tertiary", "displayName": "Bunked Day Tint", "canonical": "#f4e6d5", "tonalRamp": ["#3e331f", "#7a6238", "#b08f5a", "#d4b88e", "#e6d2b4", "#f4e6d5", "#f9f0e5", "#fcf8f2"] },
+      "day-absent": { "role": "tertiary", "displayName": "Absent Day Tint", "canonical": "#fcdcd5", "tonalRamp": ["#432b27", "#7a4a42", "#b07a70", "#d4a8a0", "#e8c4bd", "#fcdcd5", "#fdeae6", "#fef5f3"] },
+      "notice": { "role": "secondary", "displayName": "Heads Up Notice", "canonical": "#fff0e1", "tonalRamp": ["#36291d", "#7a4a1a", "#b8761f", "#e0a35c", "#f2c898", "#fadcba", "#fff0e1", "#fff8f0"] },
       "holiday": { "role": "tertiary", "displayName": "Holiday Slate", "canonical": "#dce3ee", "tonalRamp": ["#1d2636", "#34445f", "#566a8a", "#7f93b0", "#a6b6cc", "#c3cfe0", "#dce3ee", "#eef2f8"] },
       "exam": { "role": "tertiary", "displayName": "Exam Teal", "canonical": "#d6efe9", "tonalRamp": ["#0b3a32", "#17675a", "#2b9482", "#58b5a5", "#86cbbf", "#b0e0d7", "#d6efe9", "#ecf8f5"] },
       "saturday": { "role": "tertiary", "displayName": "Saturday Ochre", "canonical": "#f3e4ad", "tonalRamp": ["#2e2400", "#574300", "#8a6b00", "#bd9a1f", "#d8bc58", "#e8d484", "#f3e4ad", "#faf3d6"] }
@@ -30,11 +36,11 @@
     "shadows": [
       { "name": "hard-frame", "value": "5px 5px 0 var(--color-shadow)", "purpose": "Frame: the answer, leading questions, dialogs, error and 404 cards." },
       { "name": "hard-btn", "value": "4px 4px 0 var(--color-shadow)", "purpose": "The one orange primary action." },
-      { "name": "hard-pop", "value": "3px 3px 0 var(--color-shadow)", "purpose": "Popovers: info tip, install card." }
+      { "name": "hard-pop", "value": "3px 3px 0 var(--color-shadow)", "purpose": "Popovers: the info tip." }
     ],
     "motion": [
       { "name": "ease-out", "value": "cubic-bezier(.16, 1, .3, 1)", "purpose": "Almost everything: arrivals, hovers, glides." },
-      { "name": "ease-spring", "value": "linear(0, 0.0401, 0.138, 0.2665, 0.4052, 0.5403, 0.663, 0.7683, 0.8544, 0.9215, 0.9713, 1.0059, 1.0281, 1.0404, 1.0455, 1.0454, 1.042, 1.0366, 1.0303, 1.0239, 1.018, 1.0128, 1.0084, 1.0049, 1.0023, 1.0004, 0.9991, 0.9984, 0.998, 0.9979, 1)", "purpose": "Lifts, dialogs, checks, the install sheet (about 4.5% overshoot)." },
+      { "name": "ease-spring", "value": "linear(0, 0.0401, 0.138, 0.2665, 0.4052, 0.5403, 0.663, 0.7683, 0.8544, 0.9215, 0.9713, 1.0059, 1.0281, 1.0404, 1.0455, 1.0454, 1.042, 1.0366, 1.0303, 1.0239, 1.018, 1.0128, 1.0084, 1.0049, 1.0023, 1.0004, 0.9991, 0.9984, 0.998, 0.9979, 1)", "purpose": "Lifts, dialogs, checks (about 4.5% overshoot)." },
       { "name": "ease-in", "value": "cubic-bezier(.5, 0, .75, 0)", "purpose": "Quick exits." },
       { "name": "animate-lift", "value": "lift .56s", "purpose": "The answer arriving: flat, then onto its hard shadow." },
       { "name": "animate-enter", "value": "enter .42s var(--ease-out) both", "purpose": "Content arriving after the page is up (10px rise)." },
@@ -91,9 +97,9 @@
       "name": "Result Card",
       "kind": "card",
       "refersTo": "frame",
-      "description": "The answer: tier band, Anton number beside its sentence, stats; a heavy frame on a hard shadow.",
-      "html": "<section class=\"ds-frame\"><div class=\"ds-band\"><h2>Your bunk budget</h2><span>Safe</span></div><div class=\"ds-body\"><div class=\"ds-num\">7</div><p class=\"ds-sentence\">periods you can bunk and still finish at 75.12%</p></div><p class=\"ds-now\">You're at <strong>82.40%</strong> now &middot; 75% needed</p><p class=\"ds-stamp\">Updated 4:05 pm from CampX</p></section>",
-      "css": ".ds-frame { background:#fffdf7; border:3px solid #111; box-shadow:5px 5px 0 #111; font-family:Inter,system-ui,sans-serif; color:#111; } .ds-band { display:flex; align-items:center; justify-content:space-between; height:40px; padding:0 14px 0 16px; background:#b7f14a; color:#14261c; border-bottom:2px solid #111; } .ds-band h2 { margin:0; font-size:14px; font-weight:700; } .ds-band span { font-size:15px; font-weight:800; } .ds-body { display:flex; align-items:baseline; gap:14px; padding:14px 16px 0; } .ds-num { font-family:Anton,'Arial Narrow',sans-serif; font-size:96px; line-height:.9; letter-spacing:-.01em; } .ds-sentence { margin:0; flex:1 1 150px; font-size:17.5px; font-weight:700; line-height:1.28; } .ds-now { margin:14px 16px 0; font-size:14px; } .ds-stamp { margin:5px 16px 18px; font-family:'JetBrains Mono',ui-monospace,monospace; font-size:12px; font-weight:500; color:#55555a; }"
+      "description": "The answer: a tier-filled top (title row, Anton number beside its sentence, now line, stamp), then stats; a heavy frame on a hard shadow.",
+      "html": "<section class=\"ds-frame\"><div class=\"ds-top\"><div class=\"ds-band\"><h2>Your bunk budget</h2><span>Safe</span></div><div class=\"ds-body\"><div class=\"ds-num\">7</div><p class=\"ds-sentence\">periods you can bunk and still finish at 75.12%</p></div><p class=\"ds-now\">You're at <strong>82.40%</strong> now &middot; 75% needed</p><p class=\"ds-stamp\">Updated 4:05 pm from CampX</p></div></section>",
+      "css": ".ds-frame { background:#fffdf7; border:3px solid #111; box-shadow:5px 5px 0 #111; font-family:Inter,system-ui,sans-serif; color:#111; } .ds-top { background:#b7f14a; color:#14261c; } .ds-band { display:flex; align-items:center; justify-content:space-between; height:40px; padding:0 14px 0 16px; border-bottom:2px solid #111; } .ds-band h2 { margin:0; font-size:14px; font-weight:700; } .ds-band span { font-size:15px; font-weight:800; } .ds-body { display:flex; align-items:baseline; gap:14px; padding:14px 16px 0; } .ds-num { font-family:Anton,'Arial Narrow',sans-serif; font-size:96px; line-height:.9; letter-spacing:-.01em; } .ds-sentence { margin:0; flex:1 1 150px; font-size:17.5px; font-weight:700; line-height:1.28; } .ds-now { margin:14px 16px 0; font-size:14px; } .ds-stamp { margin:5px 16px 18px; font-family:'JetBrains Mono',ui-monospace,monospace; font-size:12px; font-weight:500; }"
     },
     {
       "name": "Slip",

@@ -22,8 +22,6 @@ export function playFold(grid: HTMLElement, before: Map<Element, number>, result
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'cubic-bezier(.16, 1, .3, 1)';
   for (const block of blocks.slice(result ? blocks.indexOf(result) + 1 : 0)) {
-    // The install card is fixed to the screen: it has its own entrance and isn't in the flow.
-    if (getComputedStyle(block).position === 'fixed') continue;
     const was = before.get(block);
     if (was === undefined) {
       block.animate(

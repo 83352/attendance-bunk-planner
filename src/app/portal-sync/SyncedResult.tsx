@@ -28,7 +28,7 @@ import { useArrivedLater, useHydrated } from '@/lib/use-arrived-later';
 import { useCountUp } from '@/lib/use-count-up';
 import { useNow } from '@/lib/use-now';
 import { InfoIcon } from '../icons';
-import { InstallPrompt } from '../InstallPrompt';
+import { InstallPromptTrigger } from '../InstallPrompt';
 import { MonthCalendar } from '../MonthCalendar';
 import { ResultSkeleton } from '../ResultSkeleton';
 import { RawDataDump } from './RawDataDump';
@@ -234,7 +234,7 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
             restored={!arrived && !answeredHere}
           />
           {/* Offered only once the student has their number, never over the sign-in or the questions. */}
-          <InstallPrompt />
+          <InstallPromptTrigger />
         </>
       ) : (
         <>
@@ -256,7 +256,7 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
       <SubjectsCard semNo={data.currentSemNo} target={TARGET} available={subjectsAvailable} onLateIssue={onLateIssue} />
 
       {showHeadsUp && (
-        <section data-until-read={result === null ? 'kept' : undefined} className="slip flex items-start gap-2.5 px-4 py-3.5" role="note">
+        <section data-until-read={result === null ? 'kept' : undefined} className="flex items-start gap-2.5 border border-notice-edge bg-notice px-4 py-3.5" role="note">
           <InfoIcon size={16} className="mt-px text-muted" />
           <div className="min-w-0">
             <h2 className="text-[14px] leading-[18px] font-bold">Heads up</h2>
@@ -281,6 +281,7 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
           needsAnswerDates={needsAnswerDates}
           answerableKeys={ungradedKeys}
           onAnswer={onCalendarAnswer}
+          hidden={plannerOpen}
         />
       </section>
 

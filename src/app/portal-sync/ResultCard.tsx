@@ -9,7 +9,7 @@ import { InfoTip } from '../InfoTip';
 import { Phrases } from '../Phrases';
 import type { Tier } from './result-tier';
 
-/** The band at the top of the card: each tier's colour with the ink made for it. */
+/** The top of the card, title band and number, is filled with its tier's colour; the ink is made for that fill. */
 const TIER_STYLES: Record<Tier, string> = {
   lime: 'bg-tier-lime text-tier-lime-ink',
   yellow: 'bg-tier-yellow text-tier-yellow-ink',
@@ -130,28 +130,31 @@ export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restor
     >
       <p className="sr-only" aria-live="polite">{spoken}</p>
       {/* Re-mounted when the answer changes, so the flash marks the new number. */}
-      <div key={bandKey} className={`${restingBand === null ? 'animate-flash' : ''} flex h-10 items-center justify-between gap-3 border-b-2 border-edge pr-3.5 pl-4 ${TIER_STYLES[tier]}`}>
-        <h2 id="result-heading" className="text-[14px] leading-none font-bold">{title}</h2>
-        <span className="shrink-0 text-[15px] leading-none font-extrabold tracking-[-.005em]">{TIER_LABELS[tier]}</span>
-      </div>
-      <div className="px-4 pt-3.5 pb-[18px]">
-        {/* The number and its sentence read as one statement; a wide number ("71.23%") puts the sentence underneath. */}
-        <div className="flex flex-wrap items-baseline-last gap-x-3.5 gap-y-1">
-          {/* Sized from the final number, so a wide one still fits a small phone and nothing jumps while it counts. */}
-          <div
-            aria-hidden="true"
-            className="-ml-[3px] flex-none font-display text-hero tracking-[-.01em] whitespace-nowrap"
-            style={{ fontSize: fitDisplaySize(finalHeadline, 96, 32) }}
-          >
-            {shown}
-          </div>
-          {/* Kept to two or three short lines on a wide card, so it still reads as one statement with the number. */}
-          <p aria-hidden="true" className="max-w-[21em] flex-[1_1_150px] text-[17.5px] leading-[1.28] font-bold tracking-[-.01em] text-balance">{explanation}</p>
+      <div key={bandKey} className={`${restingBand === null ? 'animate-flash' : ''} ${TIER_STYLES[tier]}`}>
+        <div className="flex h-10 items-center justify-between gap-3 border-b-2 border-edge pr-3.5 pl-4">
+          <h2 id="result-heading" className="text-[14px] leading-none font-bold">{title}</h2>
+          <span className="shrink-0 text-[15px] leading-none font-extrabold tracking-[-.005em]">{TIER_LABELS[tier]}</span>
         </div>
-        <p className="mt-3.5 text-[14px] leading-[1.4]">
-          <Phrases parts={[<>You&rsquo;re at <strong className="font-bold">{result.currentPercentage.toFixed(2)}%</strong> now</>, `${target}% needed`]} />
-        </p>
-        <p className="mt-[5px] font-mono text-[12px] leading-[1.4] font-medium text-muted">Updated {istClock(fetchedAt)} from CampX</p>
+        {/* Muted grey would fail on the red fill, so the lines under the number keep the tier's ink and differ by size and weight. */}
+        <div className="px-4 pt-3.5 pb-[18px]">
+          {/* The number and its sentence read as one statement; a wide number ("71.23%") puts the sentence underneath. */}
+          <div className="flex flex-wrap items-baseline-last gap-x-3.5 gap-y-1">
+            {/* Sized from the final number, so a wide one still fits a small phone and nothing jumps while it counts. */}
+            <div
+              aria-hidden="true"
+              className="-ml-[3px] flex-none font-display text-hero tracking-[-.01em] whitespace-nowrap"
+              style={{ fontSize: fitDisplaySize(finalHeadline, 96, 32) }}
+            >
+              {shown}
+            </div>
+            {/* Kept to two or three short lines on a wide card, so it still reads as one statement with the number. */}
+            <p aria-hidden="true" className="max-w-[21em] flex-[1_1_150px] text-[17.5px] leading-[1.28] font-bold tracking-[-.01em] text-balance">{explanation}</p>
+          </div>
+          <p className="mt-3.5 text-[14px] leading-[1.4]">
+            <Phrases parts={[<>You&rsquo;re at <strong className="font-bold">{result.currentPercentage.toFixed(2)}%</strong> now</>, `${target}% needed`]} />
+          </p>
+          <p className="mt-[5px] font-mono text-[12px] leading-[1.4] font-medium">Updated {istClock(fetchedAt)} from CampX</p>
+        </div>
       </div>
       <dl className={`grid grid-cols-2 gap-x-3.5 gap-y-4 border-t border-edge px-4 pt-3.5 pb-4 ${dateValue ? '' : '@[560px]:grid-cols-4'}`}>
         <Stat label="Held so far" value={<Count value={result.heldPeriods} count={count} />} note={`${result.attendedPeriods} attended`} valueClass={valueClass} />

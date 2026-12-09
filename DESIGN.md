@@ -19,6 +19,12 @@ colors:
   tier-orange: "#ff8c1a"
   tier-red: "#d81a2a"
   tier-red-ink: "#ffffff"
+  present-ink: "#05602f"
+  absent-ink: "#a30c25"
+  day-present: "#dbe8d8"
+  day-amber: "#f4e6d5"
+  day-absent: "#fcdcd5"
+  notice: "#fff0e1"
   present: "#077a40"
   amber: "#b56d00"
   amber-ink: "#6b4300"
@@ -194,6 +200,7 @@ A cream-and-ink paper palette with two loud brand colours and a set of single-pu
 - **Budget Lime** (#b7f14a): the safe tier band, the wordmark's "bunk" on the header, the ticked checkbox, and text selection. It always carries Lime Ink (#14261c).
 
 ### Secondary (result tiers, always judged at 75%)
+- The result card's top (title band, number, sentence and the lines under it) is filled with its tier colour, with that tier's ink on every line: Budget Lime with Lime Ink (11.9:1), Careful Yellow (#f4d035) with ink text (12.5:1), Tight Orange (#ff8c1a) with ink (8.1:1), Danger Red (#d81a2a) with white (5.1:1). The tier fills keep their light values in the dark palette. The page background is never tinted.
 - **Careful Yellow** (#f4d035) with ink text: the Careful tier.
 - **Tight Orange** (#ff8c1a) with ink text: the Tight tier. Distinct from Signal Orange; it is a status band, not an action.
 - **Danger Red** (#d81a2a) with white text: the Danger tier band.
@@ -202,6 +209,8 @@ A cream-and-ink paper palette with two loud brand colours and a set of single-pu
 - **Present Green** (#077a40): attended marks, "signed in" dot, the answered count, the safe subjects count.
 - **Bunked Amber** (#b56d00, text in #6b4300): bunked marks and the dashed border on days waiting for an answer.
 - **Absent Red** (#c8102e): absence only. Error text and borders use the deeper Error Red (#a00d1e) on an Error Tint (#ffe1da) strip.
+- **Day tints** (a past day's tile takes what happened): Attended #dbe8d8, Bunked #f4e6d5, Absent #fcdcd5 (dark #28382b, #3e331f, #432b27), each about 16% (20% dark) of the data colour over the panel. Marks on them use Present Ink (#05602f; dark #4cc38a), Amber ink and Absent Ink (#a30c25; dark #ff8585), 6:1 and up (5.3:1 and up dark). Precedence: today, holiday, exam, Saturday, attendance tint, plain; a day waiting for an answer and future days stay plain.
+- **Heads up notice** (#fff0e1, dark #36291d): faint Tight Orange with a 1px Tight Orange edge.
 - **Holiday Slate** (#dce3ee, ink #34445f), **Exam Teal** (#d6efe9, ink #17675a), **Saturday Ochre** (#f3e4ad, ink #574300): day-type calendar tiles.
 
 ### Neutral
@@ -243,7 +252,7 @@ A cream-and-ink paper palette with two loud brand colours and a set of single-pu
 
 One centred content column (`page-column`): 16px side gutters and 632px max width, widening to 1144px with 32px gutters at 1024px and up for the two-column signed-in page. Header, main and footer all share the column so edges line up. The page is at least one screen tall so the footer rests at the bottom on short pages.
 
-The custom `phone:` breakpoint is min-width 650px: it means wide screens, not phones. Unprefixed classes are the small-phone baseline; verify with a narrow viewport before assuming a `phone:` override is mobile-specific. Dialogs are bottom sheets below 650px and centred panels above.
+The custom `phone:` breakpoint is min-width 650px: it means wide screens, not phones. Unprefixed classes are the small-phone baseline; verify with a narrow viewport before assuming a `phone:` override is mobile-specific. The day pop-up is a bottom sheet below 650px and a full-height drawer down the right edge from 650px; the install overlay is full-screen at every width.
 
 Spacing is tight and uniform: 16px card padding (20px at 650px and up), 14-16px between a card's inner rows, 4px gaps in the calendar grid. Blocks above a hard shadow carry `mb-1` because the 5px shadow eats the gap. Tap targets reach 44px (buttons 44px, inputs 48px, primary 54px; small links extend their hit area with a pseudo-element).
 
@@ -254,7 +263,7 @@ Flat by default; depth is structural, never ambient. There are no blurred shadow
 ### Shadow Vocabulary
 - **Frame** (`box-shadow: 5px 5px 0 var(--color-shadow)`, 3px border): the answer (result card), plus the other full-attention surfaces listed in the rule below.
 - **Primary action** (`box-shadow: 4px 4px 0`, 3px border): the one orange button. Hover moves it -1px and grows the shadow to 5px; press moves it 3px,3px and shrinks the shadow to 1px; pending stays half pressed.
-- **Pop** (`box-shadow: 3px 3px 0`, 2px border): small popovers (the info tip, the add-to-home-screen card).
+- **Pop** (`box-shadow: 3px 3px 0`, 2px border): small popovers (the info tip).
 - **Input focus:** none. A focused field looks like any other (the owner's call, December 2026); an invalid one keeps its Error Red border.
 
 ### Named Rules
@@ -278,7 +287,7 @@ Square corners everywhere (`border-radius: 0`): panels, buttons, inputs, checkbo
 
 ### Cards / Containers
 - **Slip:** paper, 1px ink border, no shadow. Subjects, sign-in form, notices.
-- **Frame:** paper, 3px ink border, 5px hard shadow, 16px padding (20px wide). The result card's top is a 40px tier band (tier colour with its own ink, a 2px divider beneath) holding the title and the tier word; below it sit the Anton number beside its sentence, the "You're at X% now · 75% needed" line, the mono update stamp, then a hairline-topped four-stat grid (two columns, four across once the card is 560px wide).
+- **Frame:** paper, 3px ink border, 5px hard shadow, 16px padding (20px wide). The result card's top is filled with the tier colour and its own ink: a 40px title row holding the title and the tier word, a 2px divider beneath it, then the Anton number beside its sentence, the "You're at X% now · 75% needed" line and the mono update stamp, all on the tier fill. Below it sits a hairline-topped four-stat grid (two columns, four across once the card is 560px wide).
 - **Popover (pop):** paper, 2px border, 3px shadow.
 
 ### Inputs / Fields
@@ -290,14 +299,14 @@ Square corners everywhere (`border-radius: 0`): panels, buttons, inputs, checkbo
 The site header is a 52px ink bar spanning edge to edge (and under a notch) with the "dontbunk" wordmark in Anton 25px (the "bunk" in lime) at the left and the How-it-works trigger at the right, aligned to the page column. Header rule is the same ink in light, a #34322c hairline in dark.
 
 ### Calendar day tiles (signature)
-A 46px tile (56px at 650px and up) with the day number and a shape mark: Tile fill for a day with classes, slate for a holiday, teal for an exam, ochre for a working Saturday, ink fill with paper text for today, no tile and a Faint number for a day without college. A day with a period awaiting an answer gets a dashed 1.5px amber border and a "?". Days in other months drop to 42% opacity. A tappable day's hit area reaches halfway into each 4px gap, so a 42px tile on a 375px phone takes taps 46px wide. The day detail opens below as a hairline-ruled list with Attended / Bunked secondary-button choices.
+A 46px tile (56px at 650px and up) with the day number and a shape mark: Tile fill for a day with classes, slate for a holiday, teal for an exam, ochre for a working Saturday, ink fill with paper text for today, no tile and a Faint number for a day without college. A day with a period awaiting an answer gets a dashed 1.5px amber border and a "?". Days in other months drop to 42% opacity. A tappable day's hit area reaches halfway into each 4px gap, so a 42px tile on a 375px phone takes taps 46px wide. A tapped day opens its classes in a modal pop-up, never in the grid: a bottom sheet below 650px, a full-height panel sliding in from the right edge from 650px up. Its header row is the day's title ("Mon 30 Nov · 7 periods") with Close; below it a hairline-ruled list with Attended / Bunked (or Bunk) secondary-button choices. The open day keeps its ink outline in the grid.
 
 ### Questions and arrival (signature)
 Unmarked periods become a frame titled "Did you attend these?" with an "N of M answered" count. Answering the last one folds the frame into a one-line slip summary and the result lifts in; the blocks below glide to their new places (FLIP, transforms only, 420ms; a new block fades in after 240ms).
 
 ### Motion
 - Easing: expo-out (`cubic-bezier(.16,1,.3,1)`) for almost everything; a light spring (about 4.5% overshoot) for lifts, dialogs, checks and sheets; a quick ease-in for exits.
-- Arrival only: `animate-enter` (10px rise, 420ms) and `animate-lift` (560ms, flat to shadow) play only for blocks that mount after the page is up (`useArrivedLater`); first paint is shown as is. A result restored from saved answers only fades in (`animate-appear`, 180ms) with its final number. The result number counts up; the tier band flashes once when an answer changes it.
+- Arrival only: `animate-enter` (10px rise, 420ms) and `animate-lift` (560ms, flat to shadow) play only for blocks that mount after the page is up (`useArrivedLater`); first paint is shown as is. A result restored from saved answers only fades in (`animate-appear`, 180ms) with its final number. The result number counts up; the tier-filled top of the result card flashes once when an answer changes it.
 - Dialog panels move by transform only (never opacity); the scrim fades.
 - Reduced motion: slides, scales and loops are removed; arrivals become short fades, loading becomes a steady tint pulse, numbers land at once.
 

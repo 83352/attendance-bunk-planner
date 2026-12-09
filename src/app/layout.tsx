@@ -7,10 +7,12 @@ import { MaintenanceNotice } from "./portal-sync/MaintenanceNotice";
 import { SiteHeader } from "./SiteHeader";
 import { schemeScript } from "@/lib/scheme";
 import { dialogScrollbarScript } from "@/lib/dialog-scrollbar";
+import { TabIcon } from "./TabIcon";
 
 // The site is the portal-sync app; the earlier section-picker calculator and
 // admin panel live on the improved-main and portal branches.
-// The card and the icons are drawn by scripts/brand-assets.mjs; rerun it after changing the mark or the palette.
+// The card and the icons (the tab's night and day pair, the home-screen ones) are drawn by scripts/brand-assets.mjs;
+// rerun it after changing the mark or the palette. TabIcon swaps the tab icon to the day pair while the sun is up.
 const OG_IMAGE_ALT =
   "dontbunk. Can I bunk today? Check your safe bunk count in seconds. Beside it, an example result: 79 periods you can bunk.";
 
@@ -73,6 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         ) : (
           children
         )}
+        <TabIcon />
         <Analytics />
         <SpeedInsights />
       </body>
