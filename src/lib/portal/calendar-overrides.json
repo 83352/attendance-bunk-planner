@@ -3,7 +3,20 @@
   "_source": "Semester starts and mid-term exam weeks for 2026-27 are from MGIT's published almanacs (mgit.ac.in/academic-calendar, dated 15.06.2026 for semesters 3-8 and 30.07.2026 for semesters 1-2). The almanacs list no holidays or working Saturdays: add those as they are announced. Semester 4 has five mid-term exams, so its mid weeks end on the Friday.",
   "1": {
     "start": "2026-08-10",
-    "holidays": [],
+    "holidays": [
+      { "name": "Bonalu", "start": "2027-08-02", "end": "2027-08-02" },
+      { "name": "Independence Day / Milad-un-Nabi", "start": "2027-08-15", "end": "2027-08-15" },
+      { "name": "Sri Krishna Janmashtami", "start": "2027-08-26", "end": "2027-08-26" },
+      { "name": "Vinayaka Chavithi", "start": "2027-09-04", "end": "2027-09-04" },
+      { "name": "Mahatma Gandhi Jayanti", "start": "2027-10-02", "end": "2027-10-02" },
+      { "name": "Saddula Bathukamma", "start": "2027-10-07", "end": "2027-10-07" },
+      { "name": "Vijayadasami / Dussehra", "start": "2027-10-09", "end": "2027-10-09" },
+      { "name": "Day after Vijayadasami", "start": "2027-10-10", "end": "2027-10-10" },
+      { "name": "Deepavali", "start": "2027-10-29", "end": "2027-10-29" },
+      { "name": "Kartika Purnima / Guru Nanak Jayanti", "start": "2027-11-14", "end": "2027-11-14" },
+      { "name": "Christmas", "start": "2027-12-25", "end": "2027-12-25" },
+      { "name": "Boxing Day", "start": "2027-12-26", "end": "2027-12-26" }
+    ],
     "specialSaturdays": [],
     "ignoredSessions": [],
     "exams": [
@@ -13,7 +26,21 @@
   },
   "2": {
     "start": "2027-01-04",
-    "holidays": [],
+    "holidays": [
+      { "name": "Bhogi", "start": "2027-01-14", "end": "2027-01-14" },
+      { "name": "Makara Sankranti", "start": "2027-01-15", "end": "2027-01-15" },
+      { "name": "Republic Day", "start": "2027-01-26", "end": "2027-01-26" },
+      { "name": "Eid-ul-Fitr (Ramzan)", "start": "2027-03-10", "end": "2027-03-10" },
+      { "name": "Day after Ramzan", "start": "2027-03-11", "end": "2027-03-11" },
+      { "name": "Holi", "start": "2027-03-23", "end": "2027-03-23" },
+      { "name": "Good Friday", "start": "2027-03-26", "end": "2027-03-26" },
+      { "name": "Babu Jagjivan Ram Jayanti", "start": "2027-04-05", "end": "2027-04-05" },
+      { "name": "Ugadi", "start": "2027-04-07", "end": "2027-04-07" },
+      { "name": "Dr. B.R. Ambedkar Jayanti", "start": "2027-04-14", "end": "2027-04-14" },
+      { "name": "Sri Rama Navami", "start": "2027-04-15", "end": "2027-04-15" },
+      { "name": "Eid-ul-Adha (Bakrid)", "start": "2027-05-17", "end": "2027-05-17" },
+      { "name": "Muharram", "start": "2027-06-16", "end": "2027-06-16" }
+    ],
     "specialSaturdays": [],
     "ignoredSessions": [],
     "exams": [
@@ -30,7 +57,19 @@
       { "name": "Vinayaka Chavithi", "start": "2026-09-14", "end": "2026-09-14" },
       { "name": "Ganesh Immersion", "start": "2026-09-25", "end": "2026-09-25" },
       { "name": "Mahatma Gandhi Jayanthi", "start": "2026-10-02", "end": "2026-10-02" },
-      { "name": "Dussehra vacation", "start": "2026-10-19", "end": "2026-10-23" }
+      { "name": "Dussehra vacation", "start": "2026-10-19", "end": "2026-10-23" },
+      { "name": "Bonalu", "start": "2027-08-02", "end": "2027-08-02" },
+      { "name": "Independence Day / Milad-un-Nabi", "start": "2027-08-15", "end": "2027-08-15" },
+      { "name": "Sri Krishna Janmashtami", "start": "2027-08-26", "end": "2027-08-26" },
+      { "name": "Vinayaka Chavithi", "start": "2027-09-04", "end": "2027-09-04" },
+      { "name": "Mahatma Gandhi Jayanti", "start": "2027-10-02", "end": "2027-10-02" },
+      { "name": "Saddula Bathukamma", "start": "2027-10-07", "end": "2027-10-07" },
+      { "name": "Vijayadasami / Dussehra", "start": "2027-10-09", "end": "2027-10-09" },
+      { "name": "Day after Vijayadasami", "start": "2027-10-10", "end": "2027-10-10" },
+      { "name": "Deepavali", "start": "2027-10-29", "end": "2027-10-29" },
+      { "name": "Kartika Purnima / Guru Nanak Jayanti", "start": "2027-11-14", "end": "2027-11-14" },
+      { "name": "Christmas", "start": "2027-12-25", "end": "2027-12-25" },
+      { "name": "Boxing Day", "start": "2027-12-26", "end": "2027-12-26" }
     ],
     "specialSaturdays": [
       { "date": "2026-07-25", "copiedWeekday": 1 },
@@ -49,7 +88,21 @@
   },
   "4": {
     "start": "2026-11-30",
-    "holidays": [],
+    "holidays": [
+      { "name": "Bhogi", "start": "2027-01-14", "end": "2027-01-14" },
+      { "name": "Makara Sankranti", "start": "2027-01-15", "end": "2027-01-15" },
+      { "name": "Maha Shivaratri", "start": "2027-03-06", "end": "2027-03-06" },
+      { "name": "Eid-ul-Fitr (Ramzan)", "start": "2027-03-10", "end": "2027-03-10" },
+      { "name": "Day after Ramzan", "start": "2027-03-11", "end": "2027-03-11" },
+      { "name": "Holi", "start": "2027-03-23", "end": "2027-03-23" },
+      { "name": "Good Friday", "start": "2027-03-26", "end": "2027-03-26" },
+      { "name": "Babu Jagjivan Ram Jayanti", "start": "2027-04-05", "end": "2027-04-05" },
+      { "name": "Ugadi", "start": "2027-04-07", "end": "2027-04-07" },
+      { "name": "Dr. B.R. Ambedkar Jayanti", "start": "2027-04-14", "end": "2027-04-14" },
+      { "name": "Sri Rama Navami", "start": "2027-04-15", "end": "2027-04-15" },
+      { "name": "Eid-ul-Adha (Bakrid)", "start": "2027-05-17", "end": "2027-05-17" },
+      { "name": "Muharram", "start": "2027-06-16", "end": "2027-06-16" }
+    ],
     "specialSaturdays": [],
     "ignoredSessions": [],
     "exams": [
@@ -59,7 +112,20 @@
   },
   "5": {
     "start": "2026-07-20",
-    "holidays": [],
+    "holidays": [
+      { "name": "Bonalu", "start": "2027-08-02", "end": "2027-08-02" },
+      { "name": "Independence Day / Milad-un-Nabi", "start": "2027-08-15", "end": "2027-08-15" },
+      { "name": "Sri Krishna Janmashtami", "start": "2027-08-26", "end": "2027-08-26" },
+      { "name": "Vinayaka Chavithi", "start": "2027-09-04", "end": "2027-09-04" },
+      { "name": "Mahatma Gandhi Jayanti", "start": "2027-10-02", "end": "2027-10-02" },
+      { "name": "Saddula Bathukamma", "start": "2027-10-07", "end": "2027-10-07" },
+      { "name": "Vijayadasami / Dussehra", "start": "2027-10-09", "end": "2027-10-09" },
+      { "name": "Day after Vijayadasami", "start": "2027-10-10", "end": "2027-10-10" },
+      { "name": "Deepavali", "start": "2027-10-29", "end": "2027-10-29" },
+      { "name": "Kartika Purnima / Guru Nanak Jayanti", "start": "2027-11-14", "end": "2027-11-14" },
+      { "name": "Christmas", "start": "2027-12-25", "end": "2027-12-25" },
+      { "name": "Boxing Day", "start": "2027-12-26", "end": "2027-12-26" }
+    ],
     "specialSaturdays": [],
     "ignoredSessions": [],
     "exams": [
@@ -69,7 +135,20 @@
   },
   "6": {
     "start": "2026-12-14",
-    "holidays": [],
+    "holidays": [
+      { "name": "Bhogi", "start": "2027-01-14", "end": "2027-01-14" },
+      { "name": "Makara Sankranti", "start": "2027-01-15", "end": "2027-01-15" },
+      { "name": "Republic Day", "start": "2027-01-26", "end": "2027-01-26" },
+      { "name": "Maha Shivaratri", "start": "2027-03-06", "end": "2027-03-06" },
+      { "name": "Eid-ul-Fitr (Ramzan)", "start": "2027-03-10", "end": "2027-03-10" },
+      { "name": "Day after Ramzan", "start": "2027-03-11", "end": "2027-03-11" },
+      { "name": "Holi", "start": "2027-03-23", "end": "2027-03-23" },
+      { "name": "Good Friday", "start": "2027-03-26", "end": "2027-03-26" },
+      { "name": "Babu Jagjivan Ram Jayanti", "start": "2027-04-05", "end": "2027-04-05" },
+      { "name": "Ugadi", "start": "2027-04-07", "end": "2027-04-07" },
+      { "name": "Eid-ul-Adha (Bakrid)", "start": "2027-05-17", "end": "2027-05-17" },
+      { "name": "Muharram", "start": "2027-06-16", "end": "2027-06-16" }
+    ],
     "specialSaturdays": [],
     "ignoredSessions": [],
     "exams": [
@@ -79,7 +158,20 @@
   },
   "7": {
     "start": "2026-07-06",
-    "holidays": [],
+    "holidays": [
+      { "name": "Bonalu", "start": "2027-08-02", "end": "2027-08-02" },
+      { "name": "Independence Day / Milad-un-Nabi", "start": "2027-08-15", "end": "2027-08-15" },
+      { "name": "Sri Krishna Janmashtami", "start": "2027-08-26", "end": "2027-08-26" },
+      { "name": "Vinayaka Chavithi", "start": "2027-09-04", "end": "2027-09-04" },
+      { "name": "Mahatma Gandhi Jayanti", "start": "2027-10-02", "end": "2027-10-02" },
+      { "name": "Saddula Bathukamma", "start": "2027-10-07", "end": "2027-10-07" },
+      { "name": "Vijayadasami / Dussehra", "start": "2027-10-09", "end": "2027-10-09" },
+      { "name": "Day after Vijayadasami", "start": "2027-10-10", "end": "2027-10-10" },
+      { "name": "Deepavali", "start": "2027-10-29", "end": "2027-10-29" },
+      { "name": "Kartika Purnima / Guru Nanak Jayanti", "start": "2027-11-14", "end": "2027-11-14" },
+      { "name": "Christmas", "start": "2027-12-25", "end": "2027-12-25" },
+      { "name": "Boxing Day", "start": "2027-12-26", "end": "2027-12-26" }
+    ],
     "specialSaturdays": [],
     "ignoredSessions": [],
     "exams": [
@@ -89,7 +181,21 @@
   },
   "8": {
     "start": "2026-11-30",
-    "holidays": [],
+    "holidays": [
+      { "name": "Bhogi", "start": "2027-01-14", "end": "2027-01-14" },
+      { "name": "Makara Sankranti", "start": "2027-01-15", "end": "2027-01-15" },
+      { "name": "Maha Shivaratri", "start": "2027-03-06", "end": "2027-03-06" },
+      { "name": "Eid-ul-Fitr (Ramzan)", "start": "2027-03-10", "end": "2027-03-10" },
+      { "name": "Day after Ramzan", "start": "2027-03-11", "end": "2027-03-11" },
+      { "name": "Holi", "start": "2027-03-23", "end": "2027-03-23" },
+      { "name": "Good Friday", "start": "2027-03-26", "end": "2027-03-26" },
+      { "name": "Babu Jagjivan Ram Jayanti", "start": "2027-04-05", "end": "2027-04-05" },
+      { "name": "Ugadi", "start": "2027-04-07", "end": "2027-04-07" },
+      { "name": "Dr. B.R. Ambedkar Jayanti", "start": "2027-04-14", "end": "2027-04-14" },
+      { "name": "Sri Rama Navami", "start": "2027-04-15", "end": "2027-04-15" },
+      { "name": "Eid-ul-Adha (Bakrid)", "start": "2027-05-17", "end": "2027-05-17" },
+      { "name": "Muharram", "start": "2027-06-16", "end": "2027-06-16" }
+    ],
     "specialSaturdays": [],
     "ignoredSessions": [],
     "exams": [
