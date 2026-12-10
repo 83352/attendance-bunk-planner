@@ -90,6 +90,9 @@ export const SCENARIOS = {
   error: 'Error page',
   'not-found': '404 page',
   loading: 'Loading skeleton',
+  'semester-waiting': 'New semester, no timetable yet',
+  'semester-started': 'New semester, classes listed, nothing marked',
+  'semester-over': 'Semester over',
 } as const;
 export type Scenario = keyof typeof SCENARIOS;
 
@@ -138,10 +141,13 @@ export function buildScenario(scenario: Scenario): ScenarioData {
   const unmarked = scenario === 'locked' || scenario === 'answered';
   const habits = HABITS[scenario] ?? { absent: 0.09, afternoon: 0.2 };
 
-  const semStart = nextWeekday(addDays(today, -74), 1);
-  const semEnd = addDays(today, 50);
-  const mid1 = nextWeekday(addDays(semStart, 35), 1);
-  const mid2 = nextWeekday(addDays(today, 19), 1);
+  // A semester that starts next week (nothing marked yet), one that ended last week, or one under way.
+  const fresh = scenario === 'semester-waiting' || scenario === 'semester-started';
+  const over = scenario === 'semester-over';
+  const semStart = fresh ? nextWeekday(addDays(today, 1), 1) : nextWeekday(addDays(today, over ? -124 : -74), 1);
+  const semEnd = fresh ? addDays(semStart, 117) : over ? addDays(today, -4) : addDays(today, 50);
+  const mid1 = nextWeekday(addDays(semStart, fresh ? 56 : 35), 1);
+  const mid2 = fresh ? addDays(mid1, 63) : over ? nextWeekday(addDays(semEnd, -12), 1) : nextWeekday(addDays(today, 19), 1);
   const pastHoliday = nextWeekday(addDays(today, -17), 3);
   const futureHoliday = nextWeekday(addDays(today, 9), 5);
   const overrides: CalendarOverrides = {
@@ -150,7 +156,7 @@ export function buildScenario(scenario: Scenario): ScenarioData {
       { name: 'Diwali', start: pastHoliday, end: pastHoliday },
       { name: 'College Day', start: futureHoliday, end: futureHoliday },
     ],
-    specialSaturdays: [
+    specialSaturdays: fresh || over ? [] : [
       { date: nextWeekday(addDays(today, 3), 6), copiedWeekday: 3 },
       ...(unmarked ? [{ date: previousWeekday(today, 6), copiedWeekday: 1 as const }] : []),
     ],
@@ -168,7 +174,7 @@ export function buildScenario(scenario: Scenario): ScenarioData {
   for (const date of datesBetween(semStart, semEnd)) {
     const day = weekday(date);
     const slots = WEEK[day];
-    if (!slots || isOff(date)) continue;
+    if (!slots || isOff(date) || scenario === 'semester-waiting') continue;
     const graded = date <= today;
     // A low-discrepancy walk, so every scenario's habits come out close to their stated shares.
     const roll = (dayIndex++ * 0.6180339887) % 1;
@@ -226,7 +232,7 @@ export function buildScenario(scenario: Scenario): ScenarioData {
     status: 'success',
     data: {
       currentSemNo: 4,
-      primaryAttendance: { numberOfClasses: held, present, absent: held - present, totalSessionsIncludingActivity: held, percentage: round2((present / held) * 100) },
+      primaryAttendance: { numberOfClasses: held, present, absent: held - present, totalSessionsIncludingActivity: held, percentage: held === 0 ? 0 : round2((present / held) * 100) },
       timetable,
       callTimings: [{ label: 'semester', status: 200, ms: 0 }, { label: 'attendance', status: 200, ms: 912 }, { label: 'timetable', status: 200, ms: 1480 }],
       fetchedAt: now - 2 * 60_000,

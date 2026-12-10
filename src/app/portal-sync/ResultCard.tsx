@@ -105,12 +105,13 @@ export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restor
     : mode === 'recovery'
       ? <>periods in a row to get back to {target}%{backBy ? <> &middot; that&rsquo;s {days} college {days === 1 ? 'day' : 'days'}, back by {backBy}</> : null}</>
       : <>periods you can bunk and still finish at {result.finalPercentageAtMaximumBunks.toFixed(2)}%</>;
+  const standing = result.heldPeriods === 0 ? 'Nothing is marked yet.' : `You're at ${result.currentPercentage.toFixed(2)}% now.`;
   // One plain sentence for screen readers, with the final numbers rather than the counting-up ones.
   const spoken = mode === 'unreachable'
-    ? `${target}% is out of reach this semester. The best you can finish at is ${finalHeadline}. You're at ${result.currentPercentage.toFixed(2)}% now.`
+    ? `${target}% is out of reach this semester. The best you can finish at is ${finalHeadline}. ${standing}`
     : mode === 'recovery'
-      ? `Attend ${headline} periods in a row to get back to ${target}%${backBy ? `, back by ${backBy}` : ''}. You're at ${result.currentPercentage.toFixed(2)}% now.`
-      : `You can bunk ${headline} periods and still finish at ${result.finalPercentageAtMaximumBunks.toFixed(2)}%. You're at ${result.currentPercentage.toFixed(2)}% now.`;
+      ? `Attend ${headline} periods in a row to get back to ${target}%${backBy ? `, back by ${backBy}` : ''}. ${standing}`
+      : `You can bunk ${headline} periods and still finish at ${result.finalPercentageAtMaximumBunks.toFixed(2)}%. ${standing}`;
   const valueClass = dateValue ? STAT_VALUE_WITH_DATE : undefined;
   // The band glows when an answer changes the result under it, never when the card first shows:
   // on page load nothing has changed, and on arrival the lift already carries the moment.
@@ -151,7 +152,7 @@ export function ResultCard({ result, tier, fetchedAt, arrivalDelayMs = 0, restor
             <p aria-hidden="true" className="max-w-[21em] flex-[1_1_150px] text-[17.5px] leading-[1.28] font-bold tracking-[-.01em] text-balance">{explanation}</p>
           </div>
           <p className="mt-3.5 text-[14px] leading-[1.4]">
-            <Phrases parts={[<>You&rsquo;re at <strong className="font-bold">{result.currentPercentage.toFixed(2)}%</strong> now</>, `${target}% needed`]} />
+            <Phrases parts={[result.heldPeriods === 0 ? <>Nothing marked yet</> : <>You&rsquo;re at <strong className="font-bold">{result.currentPercentage.toFixed(2)}%</strong> now</>, `${target}% needed`]} />
           </p>
           <p className="mt-[5px] font-mono text-[12px] leading-[1.4] font-medium">Updated {istClock(fetchedAt)} from CampX</p>
         </div>

@@ -2,6 +2,8 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { cookies } from 'next/headers';
 import { loadCalendarOverrides } from '@/lib/portal/calendar-overrides';
+import { hasStaleStart } from '@/lib/portal/semester-phase';
+import { currentIstDate } from '@/domain/schedule/calendar';
 import { PortalContractError } from '@/lib/portal/contract';
 import { expiredMessage, PortalRefusedError, PortalSessionExpiredError, PortalSlowError, sessionAge, type CallTiming, type PortalSession } from '@/lib/portal/campx-client';
 import { cachedPortalData, forgetSession } from '@/lib/portal/portal-cache';
@@ -124,10 +126,15 @@ export async function clearStoredSession(): Promise<void> {
 export async function loadSyncState(session: PortalSession, log: CallTiming[] = [], kept = true, { willSignBackIn = false } = {}): Promise<PortalSyncState> {
   try {
     const data = await cachedPortalData(session, log);
+    const overrides = loadCalendarOverrides(data.currentSemNo);
+    if (hasStaleStart(overrides, currentIstDate(new Date()))) {
+      // Semester numbers repeat every year: this one's start (and its exams) in calendar-overrides.json need moving on.
+      console.warn(`[calendar] semester ${data.currentSemNo} starts ${overrides?.start} in calendar-overrides.json: update it for this year`);
+    }
     return {
       status: 'success',
       data,
-      overrides: loadCalendarOverrides(data.currentSemNo),
+      overrides,
       rollNumber: session.rollNumber ?? null,
       kept,
       serverNow: Date.now(),

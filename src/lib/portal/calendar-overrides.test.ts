@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PortalSyncResult, PortalTimetableSession } from './campx-client';
-import { loadCalendarOverrides, withinSemester } from './calendar-overrides';
+import { loadCalendarOverrides, withinSemester, withoutExamDays } from './calendar-overrides';
 import calendarFile from './calendar-overrides.json';
 import { semesterBounds } from './month-data';
 import { calculateAttendance } from '@/domain/attendance/engine';
@@ -33,6 +33,27 @@ describe('loadCalendarOverrides', () => {
     expect(entry.specialSaturdays.map((s) => s.date)).toEqual(['2026-12-12']);
     expect(entry.exams.map((e) => e.name)).toEqual(['Mid 1']);
     expect(entry.ignoredSessions).toEqual([]);
+  });
+
+  it('adds the shared holidays from the semester start on, next to its own', () => {
+    const file = {
+      holidays: [{ name: 'Before', start: '2026-11-01', end: '2026-11-01' }, { name: 'Bhogi', start: '2027-01-14', end: '2027-01-14' }],
+      '4': { start: '2026-11-30', holidays: [{ name: 'Own', start: '2026-12-25', end: '2026-12-25' }], specialSaturdays: [], exams: [] },
+      '6': { start: '2026-12-14', specialSaturdays: [], exams: [] },
+    };
+    expect(loadCalendarOverrides(4, file)!.holidays.map((h) => h.name)).toEqual(['Own', 'Bhogi']);
+    expect(loadCalendarOverrides(6, file)!.holidays.map((h) => h.name)).toEqual(['Bhogi']);
+  });
+
+  it('lets an exam take over a holiday on the same day', () => {
+    const exams = [{ name: 'Mid 1', start: '2027-01-25', end: '2027-01-29', periodsPerDay: 2 as const }];
+    expect(withoutExamDays([{ name: 'Republic Day', start: '2027-01-26', end: '2027-01-26' }], exams)).toEqual([]);
+    expect(withoutExamDays([{ name: 'Break', start: '2027-01-22', end: '2027-02-02' }], exams)).toEqual([
+      { name: 'Break', start: '2027-01-22', end: '2027-01-24' },
+      { name: 'Break', start: '2027-01-30', end: '2027-02-02' },
+    ]);
+    expect(loadCalendarOverrides(4)!.holidays.map((h) => h.name)).not.toContain('Republic Day');
+    expect(loadCalendarOverrides(6)!.holidays.map((h) => h.name)).toContain('Republic Day');
   });
 
   it('leaves an entry without a start as it is', () => {

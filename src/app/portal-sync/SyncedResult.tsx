@@ -35,6 +35,9 @@ import { RawDataDump } from './RawDataDump';
 import { SubjectsCard } from './SubjectsCard';
 import { fitDisplaySize, ResultCard } from './ResultCard';
 import { resultTier } from './result-tier';
+import { SemesterCard } from './SemesterCard';
+import { semesterBounds } from '@/lib/portal/month-data';
+import { semesterPhase } from '@/lib/portal/semester-phase';
 import { UngradedList } from './UngradedList';
 import { playFold, readBlockTops } from './fold';
 import { PlannerPanel } from '../planner/PlannerPanel';
@@ -99,6 +102,9 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
     const atTarget = calculateAttendance(buildCalculationInput(data, TARGET, pastOverridesFromAnswers(ungraded, answers), now, overrides));
     return { result: atTarget, tier: resultTier(atTarget) };
   }, [allAnswered, answers, ungraded, data, now, overrides]);
+  // A new semester with nothing listed yet, or one that's over, gets a plain card instead of bunk advice.
+  const semesterEnd = useMemo(() => semesterBounds(patched, overrides)?.end ?? null, [patched, overrides]);
+  const phase = result ? semesterPhase(result, todayIso, semesterEnd) : null;
 
 
   // The planner works from the same answers, so it waits for every one (see PlannerPanel). Read here, with the
@@ -168,7 +174,7 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
   const headsUp = [
     ...patchNotes,
     ...(!overrides ? ['Holidays and exams the portal hasn’t published yet aren’t counted.'] : []),
-    ...(hasUnscheduledExamGap(now, overrides) ? ['The next exam isn’t scheduled yet, so it isn’t counted.'] : []),
+    ...(phase !== 'over' && hasUnscheduledExamGap(now, overrides) ? ['The next exam isn’t scheduled yet, so it isn’t counted.'] : []),
   ];
   // Shown with the result (a stand-in, with the result's, while saved answers are read).
   const showHeadsUp = headsUp.length > 0 && (result !== null || keptCheck);
@@ -224,7 +230,9 @@ export function SyncedResult({ data, overrides, subjectsAvailable, serverNow, on
 
       {ungraded.length > 0 && <UngradedList sessions={ungraded} periodCount={periodsToAnswer} answers={answers} onAnswer={onListAnswer} onAttendedAll={onAttendedAll} keptCheck={keptCheck} />}
 
-      {result && tier ? (
+      {result && (phase === 'waiting' || phase === 'over') ? (
+        <SemesterCard phase={phase} semNo={data.currentSemNo} result={result} startsOn={overrides?.start ?? null} todayIso={todayIso} target={TARGET} />
+      ) : result && tier ? (
         <>
           <ResultCard
             result={result}
